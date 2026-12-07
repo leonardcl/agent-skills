@@ -75,6 +75,7 @@ Choose a workflow by its intended result. Follow its link for an input you can t
 | [Accessible controls](skills/accessible-controls/SKILL.md) | Review semantic controls, focus movement and error recovery. | [Adaptation](skills/accessible-controls/ORIGIN.md) |
 | [Color system](skills/color-system/SKILL.md) | Define usable semantic colors for interface states. | [Adaptation](skills/color-system/ORIGIN.md) |
 | [Interface critique](skills/interface-critique/SKILL.md) | Review an interface against its primary task and available evidence. | [Adaptation](skills/interface-critique/ORIGIN.md) |
+| [Platform design review](skills/platform-design-review/SKILL.md) | Review or improve an interface with Apple's design principles, carried to the platform it runs on. | [Adaptation](skills/platform-design-review/ORIGIN.md) |
 | [Layout grouping](skills/layout-grouping/SKILL.md) | Improve layout by matching visual grouping to task structure. | [Adaptation](skills/layout-grouping/ORIGIN.md) |
 | [Interface typography](skills/interface-typography/SKILL.md) | Choose and check typography for real interface content. | [Adaptation](skills/interface-typography/ORIGIN.md) |
 | [Surface detail](skills/surface-detail/SKILL.md) | Review the details that distinguish interactive surfaces and their states. | [Adaptation](skills/surface-detail/ORIGIN.md) |

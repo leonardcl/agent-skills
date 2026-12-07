@@ -15,6 +15,10 @@ cd agent-skills
 
 Give the assistant a disposable notebook directory containing an `Index.md` file. The entry should credit the session report, keep the count intact and leave task time open. Open the resulting index link. For backlink questions, the [notebook reader](skills/notebook-links/SKILL.md) includes a runnable two-note example and a test for ambiguous names. The [notebook curator](skills/notebook-curator/SKILL.md) follows the structure of a notebook you explicitly select.
 
+## Give each agent a role
+
+For a team of agents, [team roles](ROLES.md) gives each one a job card and the skills that job uses: lead, product manager, builder, reviewer, tester, designer, art director, writer, marketer, strategist, analyst, researcher, hardware engineer and video producer. `python3 tools/roles.py list` shows them.
+
 ## Choose an optional workflow group
 
 For Three.js rendering or games, corporate decisions, financial research, marketing, project learning and communication, see the [offline integration guide](INTEGRATIONS.md). The repository contains the usable instructions and examples. A local copy of this checkout is enough to install the groups.

@@ -54,7 +54,14 @@ def structure():
                     continue
                 target = (path.parent / unquote(url.path)).resolve()
                 require(target.is_relative_to(ROOT) and target.is_file(), f"Broken local link {path}: {dest}")
-    print(f"{len(names)} skills, notices, catalog entries and local links checked")
+    roles = json.loads((ROOT / "integrations" / "roles.json").read_text())
+    guide = (ROOT / "ROLES.md").read_text()
+    for role, entry in roles["roles"].items():
+        require((ROOT / "roles" / f"{role}.md").is_file(), f"Missing role card for {role}")
+        require(f"(roles/{role}.md)" in guide, f"Missing ROLES.md entry for {role}")
+        for name in roles["common"] + entry["skills"]:
+            require(name in names, f"Role {role} names unknown skill {name}")
+    print(f"{len(names)} skills, {len(roles['roles'])} roles, notices, catalog entries and local links checked")
     return names
 
 

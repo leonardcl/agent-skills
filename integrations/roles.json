@@ -1,0 +1,212 @@
+{
+  "common": [
+    "trace-a-decision",
+    "plain-language-edit"
+  ],
+  "roles": {
+    "lead": {
+      "summary": "Routes requests, writes the plan and the tickets, keeps the team unblocked and checks the result.",
+      "skills": [
+        "task-routing",
+        "decision-interview",
+        "decision-options",
+        "behavior-specification",
+        "slice-into-tickets",
+        "decision-questionnaire",
+        "project-handoff",
+        "bounded-iteration",
+        "review-a-change",
+        "change-impact",
+        "project-retrospective",
+        "evidence-notes",
+        "skill-discovery",
+        "guided-setup",
+        "cycle"
+      ]
+    },
+    "product-manager": {
+      "summary": "Turns a goal into decisions, a specification and work items someone else can build.",
+      "skills": [
+        "decision-interview",
+        "decision-options",
+        "decision-questionnaire",
+        "behavior-specification",
+        "slice-into-tickets",
+        "requirements-response",
+        "corporate-product-delivery",
+        "answer-first"
+      ]
+    },
+    "builder": {
+      "summary": "Builds and fixes code in small, tested steps.",
+      "skills": [
+        "module-boundaries",
+        "behavior-first-tests",
+        "debug-feedback-loop",
+        "change-impact",
+        "engineering-invariants",
+        "test-a-prototype",
+        "merge-by-intent",
+        "change-description",
+        "comment-review",
+        "swift-state-review",
+        "threejs",
+        "threejs-game-creation"
+      ]
+    },
+    "reviewer": {
+      "summary": "Reviews a change against its intent and its callers; finds what breaks.",
+      "skills": [
+        "review-a-change",
+        "review-code-contracts",
+        "change-impact",
+        "engineering-invariants",
+        "interface-critique",
+        "motion-review",
+        "interface-accessibility",
+        "comment-review",
+        "interface-review-scope",
+        "motion-code-audit"
+      ]
+    },
+    "tester": {
+      "summary": "Proves the user paths work on the running product, edge cases included.",
+      "skills": [
+        "verify-user-path",
+        "behavior-first-tests",
+        "debug-feedback-loop",
+        "change-impact",
+        "interface-edge-cases",
+        "interface-accessibility",
+        "responsive-layout-review",
+        "accessible-controls"
+      ]
+    },
+    "designer": {
+      "summary": "Sets and applies an interface's look and feel, with motion.",
+      "skills": [
+        "visual-direction",
+        "design-alternatives",
+        "compare-ui-variants",
+        "design-specification",
+        "design-quality-review",
+        "surface-detail",
+        "layout-grouping",
+        "interface-typography",
+        "color-system",
+        "interface-accessibility",
+        "interaction-polish",
+        "interaction-motion",
+        "native-motion",
+        "direct-manipulation",
+        "motion-opportunities",
+        "component-selection",
+        "component-visual-review",
+        "toast-feedback",
+        "mobile-interactions",
+        "accessible-controls",
+        "explain-ui-effect",
+        "motion-code-audit"
+      ]
+    },
+    "art-director": {
+      "summary": "Owns the brand look across slides, print and screens.",
+      "skills": [
+        "design-specification",
+        "visual-direction",
+        "design-quality-review",
+        "color-system",
+        "interface-typography",
+        "slide-file-review",
+        "editorial-constraints"
+      ]
+    },
+    "writer": {
+      "summary": "Writes and edits prose people and agents read.",
+      "skills": [
+        "draft-from-fragments",
+        "copy-edit",
+        "plain-language-edit",
+        "editorial-constraints",
+        "interface-language",
+        "write-agent-instructions",
+        "answer-first",
+        "indonesian-edit",
+        "slide-file-review",
+        "corporate-desk-documents"
+      ]
+    },
+    "marketer": {
+      "summary": "Plans and writes content that reaches and converts an audience.",
+      "skills": [
+        "audience-copy",
+        "brand-voice",
+        "marketing-positioning",
+        "marketing-acquisition",
+        "marketing-lifecycle",
+        "marketing-research-conversion",
+        "copy-edit",
+        "editorial-constraints"
+      ]
+    },
+    "strategist": {
+      "summary": "Frames business decisions and their numbers.",
+      "skills": [
+        "decision-options",
+        "corporate-decisions",
+        "corporate-financial-analysis",
+        "corporate-commercial-planning",
+        "public-market-research",
+        "requirements-response",
+        "answer-first",
+        "corporate-legal-procurement",
+        "corporate-people-operations"
+      ]
+    },
+    "analyst": {
+      "summary": "Measures: data, models and markets, with reproducible numbers.",
+      "skills": [
+        "model-evaluation",
+        "corporate-data-research",
+        "public-market-research",
+        "debug-feedback-loop",
+        "evidence-notes"
+      ]
+    },
+    "researcher": {
+      "summary": "Finds and checks facts in code, notes, archives and public sources, and records them with their evidence.",
+      "skills": [
+        "trace-a-decision",
+        "evidence-notes",
+        "notebook-curator",
+        "notebook-links",
+        "artifact-inventory",
+        "public-market-research",
+        "corporate-data-research",
+        "answer-first",
+        "continuous-learning-v2"
+      ]
+    },
+    "hardware-engineer": {
+      "summary": "Reviews boards and debugs hardware with evidence from the real device.",
+      "skills": [
+        "board-document-review",
+        "debug-feedback-loop",
+        "change-impact",
+        "behavior-first-tests",
+        "engineering-invariants"
+      ]
+    },
+    "video-producer": {
+      "summary": "Plans, makes and reviews films and motion pieces.",
+      "skills": [
+        "plan-a-video",
+        "event-film",
+        "shot-analysis",
+        "motion-edit-review",
+        "motion-vocabulary",
+        "editorial-constraints"
+      ]
+    }
+  }
+}

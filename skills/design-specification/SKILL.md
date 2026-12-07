@@ -12,6 +12,7 @@ Record design decisions as reusable tokens and component rules.
 1. Inspect an existing wide and narrow view. Record measured type, spacing, surface and focus values with their source.
 2. Describe the sidebar transition using the event that triggers it, where focus goes and how it reopens.
 3. Build one sample state from the draft rules, compare it to the source and mark any value that remains proposed.
+4. Run the [specification checks](references/checks.md): every value traced to a source, type tokens as named scales, lint at zero errors and every filled token group present in the export. To check code against an existing specification, follow the [audit](references/audit.md): at most three findings, each with its contract, runtime evidence and one correction.
 
 ## Try it
 

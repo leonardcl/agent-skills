@@ -15,6 +15,8 @@ Run the test against the old behavior. If it passes, check whether the feature e
 
 Implement that behavior and rerun the check. Add the next case where the contract changes, such as a populated list that should still show its first book. Refactor with both cases passing.
 
+For logic with many branches, such as a parser, a state machine, or money, permission or scoring rules, run a mutation pass on a scratch copy of the project, never the working tree. Plant one small defect at a time: flip a comparison, drop a branch, shift a constant by one or return early. Run the tests after each and read every defect that survives. It is either a missing test or a change no caller can observe. Report the counts of killed and surviving defects rather than calling the suite strong.
+
 ## Try it
 
 An empty reading list should show a helpful message.

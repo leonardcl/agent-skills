@@ -12,6 +12,7 @@ Identify the callers and persisted state affected by a proposed change.
 1. Trace readers, writers and migration paths. Include stored values created before the current version.
 2. Build a matrix for new, existing and unknown values across each entry point.
 3. Exercise the widest affected path in a disposable profile and record how to restore the previous state.
+4. Report each check with its level (exhaustive, bounded or sampled) and run every planted flaw beside a clean control. See [check levels and clean controls](references/check-levels.md).
 
 ## Try it
 

@@ -15,7 +15,9 @@ Identify the user's entry point and the effect that can outlive the process, req
 
 Choose an input that makes a false pass visible. Save a distinctive position, close the process and reopen the same notebook in a new process. Check the position itself. As a control, a fresh notebook should open at its documented default. If both show the saved value, inspect which data directory the app actually opened.
 
-Keep the command, expected result, actual result and evidence needed to replay it. Stop only resources created for this run and verify the evidence remains readable after teardown.
+Keep the command, expected result, actual result and evidence needed to replay it. Stop only resources created for this run and verify the evidence remains readable after teardown. Record the process ID of each server or app the run starts and stop it by that ID. Stopping by name, as `pkill -f` or `killall` do, also stops processes that other sessions or agents started on the same machine.
+
+A headless browser can show a correct page as broken. Before reporting a frozen animation or a missing 3D element, read the [headless browser gaps](references/headless-browsers.md).
 
 ## Try it
 

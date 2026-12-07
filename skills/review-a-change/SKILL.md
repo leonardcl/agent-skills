@@ -13,6 +13,8 @@ Read the intended behavior, base, patch and removed lines. Map each changed assu
 
 Drive the distinguishing input through the caller. Compare the outcome to the specification and, where possible, the base revision. Report a regression when the patch changes behavior a caller relies on. Mark an existing problem separately and show the supporting input. Give a file location and consequence for each finding, with the most consequential first.
 
+Dismiss a suspected finding only with named evidence: a revision, a file location, a command and its output, or a number. "The caller cannot pass an empty value" names the caller's line; "I disagree" is not a reason. A finding you cannot dismiss that way stays open. When you also wrote the change, follow the [self-review steps](references/self-review.md) and say in the verdict that it was a self-review.
+
 ## Try it
 
 A patch skips whitespace before parsing a header.

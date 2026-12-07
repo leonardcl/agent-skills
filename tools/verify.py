@@ -4,6 +4,7 @@ import ast
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -103,7 +104,14 @@ def examples(names):
         for phase in ("first", "repeat"):
             run("bash", SKILLS / "bounded-iteration/log.sh", log, phase, "keep order", "same input", "diff", "empty")
         require(len(log.read_text().splitlines()) == 3, "Expected header and two decisions")
-    print("Both scratch profiles, collision preservation and six executable skill examples passed")
+        count = "six"
+        if shutil.which("ffmpeg") and shutil.which("ffprobe"):
+            film = run(python, SKILLS / "motion-edit-review/film_check.py", "--self-test")
+            require("frame 60 of 123" in film, film)
+            count = "seven"
+        else:
+            print("film_check self-test skipped: ffmpeg or ffprobe not found")
+    print(f"Both scratch profiles, collision preservation and {count} executable skill examples passed")
 
 
 if __name__ == "__main__":

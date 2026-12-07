@@ -9,7 +9,7 @@ Analyze a supplied video shot by shot using visible and audible evidence.
 
 ## Workflow
 
-1. Mark cut times and label each base shot from what is visible. Separate camera movement, subject motion and graphics.
+1. Mark cut times and label each base shot from what is visible. Separate camera movement, subject motion and graphics. `ffmpeg -i ref.mp4 -vf "select='gt(scene,0.3)',showinfo" -f null - 2>&1 | grep -o 'pts_time:[0-9.]*'` lists candidate cuts (lower 0.3 toward 0.2 for soft cuts); `ffmpeg -i ref.mp4 -vf "fps=1,scale=240:-1,tile=6x5" sheet-%03d.png` writes one contact sheet per 30 seconds (use `fps=2` under 15 seconds).
 2. Record caption entry and exit, audio cues and uncertain production methods. Use frame samples around disputed cuts.
 3. For each shot list the source asset, camera or edit operation needed for a comparable original sequence.
 

@@ -51,6 +51,7 @@ Most workflows need only their instructions and the input named in the example. 
 | [Room layout](skills/room-layout/SKILL.md) | Python 3 | Scaled SVGs, room schedules, structured scene geometry and furniture/clearance conflicts |
 | [Audience copy](skills/audience-copy/SKILL.md) | Python 3 | Reading-time estimates for on-screen captions |
 | [Bounded iteration](skills/bounded-iteration/SKILL.md) | Bash | An append-only decision log for a local run |
+| [Motion edit review](skills/motion-edit-review/SKILL.md) | Python 3, ffmpeg and ffprobe | Frame count, a three-frame flash, stray jumps and black edges on a synthetic clip |
 
 For document editing, framework-specific animation, hosted integrations and optional project planning tools, see [upstream distributions](UPSTREAM.md). Their maintainers supply installation steps and version-specific dependencies.
 

@@ -8,4 +8,6 @@ Reviews boards and debugs hardware with evidence from the real device.
 - **Done when:** the fix is shown on the real device, or the gap is stated.
 - **Hands off to:** builder, lead.
 
+On an NVIDIA Jetson, add NVIDIA's signed `jetson-diagnostic` skill for a read-only device snapshot (see [UPSTREAM.md](../UPSTREAM.md)).
+
 The skills for this role are listed in [roles.json](../integrations/roles.json); `python3 tools/roles.py show hardware-engineer` prints this card with them.

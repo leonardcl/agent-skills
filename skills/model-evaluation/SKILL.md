@@ -12,6 +12,7 @@ Compare models on a fixed held-out dataset with reproducible metrics.
 1. Freeze the examples, label definitions, split and metric before comparing outputs. Group related examples to prevent leakage.
 2. Run both candidates on the same IDs. Report the numerator, denominator and handling of missing predictions.
 3. Inspect paired disagreements and group errors by an interpretable slice. Keep exploratory tuning separate from the held-out comparison.
+4. For an object detector, also list the weak items: per item, each class's recall and precision at a fixed overlap threshold against a per-class bar, strict on the common class and looser on the rare one. A class without a bar must not mark an item weak. Save the bars beside the list so the same list can be rebuilt; the list is the next labelling queue.
 
 ## Try it
 

@@ -39,6 +39,7 @@ Choose a workflow by its intended result. Follow its link for an input you can t
 | [Behavior specification](skills/behavior-specification/SKILL.md) | Turn settled decisions into a testable specification. | [Adaptation](skills/behavior-specification/ORIGIN.md) |
 | [Slice into tickets](skills/slice-into-tickets/SKILL.md) | Split a specification into independently checkable work items. | [Adaptation](skills/slice-into-tickets/ORIGIN.md) |
 | [Verify user path](skills/verify-user-path/SKILL.md) | Build a repeatable local check for a user-visible feature. | [Adaptation](skills/verify-user-path/ORIGIN.md) |
+| [Evidence pack](skills/evidence-pack/SKILL.md) | Prove a change works with a before capture, an after capture and one logged result per check. | [Original](skills/evidence-pack/ORIGIN.md) |
 | [Guided setup](skills/guided-setup/SKILL.md) | Turn a manual setup procedure into a resumable local guide. | [Adaptation](skills/guided-setup/ORIGIN.md) |
 | [Swift state review](skills/swift-state-review/SKILL.md) | Review Swift state ownership and concurrency at an observable boundary. | [Adaptation](skills/swift-state-review/ORIGIN.md) |
 | [Write agent instructions](skills/write-agent-instructions/SKILL.md) | Write agent instructions with a precise trigger and observable completion criteria. | [Adaptation](skills/write-agent-instructions/ORIGIN.md) |

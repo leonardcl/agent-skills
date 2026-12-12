@@ -528,8 +528,8 @@ def check(path, margin_px=None, footer_px=None, no_footer=()):
             # The comparison is exact (no tolerance): a box from 679 to 720 px crosses a 680 px top.
             if (foot and s["text"] and not s["hidden"] and sl.num not in no_footer and s["ph"] not in ("ftr", "sldNum", "dt")
                     and b[1] < foot and b[3] > foot):
-                F.append((sl.num, "ERROR", s["name"], "footer-overlap", "text box ends %d px below the reserved footer top "
-                          "(%g px): %s" % (round((b[3] - foot) / EMU_PX), footer_px, snip(s["text"]))))
+                F.append((sl.num, "ERROR", s["name"], "footer-overlap", "text box ends %.1f px below the reserved footer top "
+                          "(%g px): %s" % ((b[3] - foot) / EMU_PX, footer_px, snip(s["text"]))))
 
     # 5. Text left under cover-ups, raster under near-white patches, hidden shapes holding text.
     for sl in slides:
@@ -688,6 +688,7 @@ def self_test():
     assert ("near-white-cover", "Stale text", "WARN") in got, F
     assert any(f[3] == "ea-latin-face" and '"Hangul in Arial"' in f[4] for f in F), F
     assert [f[2] for f in F if f[3] == "footer-overlap"] == ["Body into footer", "Edge into footer"], F
+    assert any(f[2] == "Edge into footer" and "ends 40.0 px below" in f[4] for f in F), F
 
     assert not any(f[3] == "footer-overlap" for f in skipped), skipped
     assert meta["slides"] == 1 and any(f[1] == "ERROR" for f in F)

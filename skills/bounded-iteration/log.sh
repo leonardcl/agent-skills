@@ -28,7 +28,16 @@ fi
 # Local edit (this collection): the path is written with \ * ? [ ] escaped, so a
 # log in runs/[ab]/ cannot hide runs/a/, and a missing final newline is added first.
 logdir_abs="$(cd "$(dirname "$logfile")" && pwd)"
-if command -v git >/dev/null 2>&1 &&
+# Local edit: a path with a line break or a trailing space cannot be written as
+# one exclude rule (command substitution would also strip trailing newlines), so
+# test the original argument, skip the exclude edit and keep logging.
+exclude_ok=1
+case "$logfile" in
+	*$'\n'* | *$'\r'* | *' ')
+		exclude_ok=0
+		printf 'log.sh: the log path holds a line break or ends in a space, so it is not added to info/exclude\n' >&2 ;;
+esac
+if [ "$exclude_ok" = 1 ] && command -v git >/dev/null 2>&1 &&
 	git -C "$logdir_abs" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
 	logname="$(basename "$logfile")"
 	if ! git -C "$logdir_abs" ls-files --error-unmatch -- "$logname" >/dev/null 2>&1 &&

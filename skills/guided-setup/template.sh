@@ -149,13 +149,30 @@ ask_secret() {
 # _env_cleanup removes a half-written staging file after an interrupt or failure.
 _ENV_TMP=""
 _env_cleanup() { [[ -n "$_ENV_TMP" ]] && rm -f "$_ENV_TMP"; _ENV_TMP=""; }
+# _env_dev PATH prints the device number of PATH (GNU stat, then BSD stat).
+_env_dev() { stat -c %d "$1" 2>/dev/null || stat -f %d "$1"; }
+
+# _env_stage_dir DIR prints where to stage ENV_FILE's next version. Inside a git
+# work tree that is the repository's git directory when it is on the same device
+# (git never lists or stages it, so a staging file a SIGKILL leaves behind holds
+# no committable secret); outside a repository, DIR itself. When the git
+# directory is on another device a rename would turn into a copy, so stage
+# beside the file, but only if git ignores that name.
+_env_stage_dir() {
+  local dir="$1" gitdir
+  gitdir=$(git -C "$dir" rev-parse --absolute-git-dir 2>/dev/null) || { printf '%s' "$dir"; return 0; }
+  if [[ "$(_env_dev "$gitdir")" == "$(_env_dev "$dir")" ]]; then printf '%s' "$gitdir"; return 0; fi
+  if git -C "$dir" check-ignore -q ".env-wizard.probe" 2>/dev/null; then printf '%s' "$dir"; return 0; fi
+  warn "Add .env-wizard.* to .gitignore: a staging file next to $ENV_FILE would not be ignored by git."
+  return 1
+}
 
 # write_env KEY VALUE upserts KEY='VALUE' into ENV_FILE (replaces any existing
 # line) and sets $KEY. Idempotent. Atomic: the new file is staged at mode 0600 in
-# ENV_FILE's own directory and renamed over it, so an interrupted save leaves the
-# old file whole. Refuses a symlinked ENV_FILE instead of writing through it.
+# the git directory (or ENV_FILE's own directory outside a repository, see
+# _env_stage_dir) and renamed over it, so an interrupted save leaves the old file whole. Refuses a symlinked ENV_FILE instead of writing through it.
 write_env() {
-  local key="$1" value="$2" dir rc=0 sq="'\\''"
+  local key="$1" value="$2" dir stage rc=0 sq="'\\''"
   if [[ -L "$ENV_FILE" ]]; then
     warn "$ENV_FILE is a symlink, so nothing was written. Set ENV_FILE to the real file's path and re-run."
     return 1
@@ -169,9 +186,10 @@ write_env() {
     fi
   fi
   dir=$(dirname "$ENV_FILE")
+  stage=$(_env_stage_dir "$dir") || return 1
   trap '_env_cleanup' EXIT
   trap '_env_cleanup; exit 130' INT TERM HUP
-  _ENV_TMP=$(umask 077 && mktemp "$dir/.env-wizard.XXXXXX") || { warn "cannot stage a file in $dir"; return 1; }
+  _ENV_TMP=$(umask 077 && mktemp "$stage/.env-wizard.XXXXXX") || { warn "cannot stage a file in $stage"; return 1; }
   if [[ -e "$ENV_FILE" ]]; then
     grep -vE "^${key}=" "$ENV_FILE" > "$_ENV_TMP" || rc=$?
     # grep exits 1 when no line is left to keep; anything above 1 is a read error.

@@ -596,7 +596,7 @@ def check(path, margin_px=None):
 
 
 def report(path, F, info, meta):
-    print("deck-qa %s" % os.path.basename(path))
+    print("slide-file-review %s" % os.path.basename(path))
     print("slide size %.3f x %.3f in, %d slide(s)" % (meta["W"] / EMU_IN, meta["H"] / EMU_IN, meta["slides"]))
     for num, sev, name, code, msg in sorted(F, key=lambda f: (f[0], f[1] != "ERROR", f[3])):
         where = "deck" if num == 0 else "slide %d%s" % (num, " (hidden)" if num in meta["hidden"] else "")
@@ -683,7 +683,7 @@ def main():
     try:
         F, info, meta = check(a.deck, a.margin_px)
     except (OSError, zipfile.BadZipFile, ET.ParseError, ValueError, KeyError) as e:
-        sys.stderr.write("deck-qa: cannot read %s: %s\n" % (a.deck, e))
+        sys.stderr.write("slide-file-review: cannot read %s: %s\n" % (a.deck, e))
         return 2
     return 1 if report(a.deck, F, info, meta) else 0
 

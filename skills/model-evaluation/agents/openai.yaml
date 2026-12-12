@@ -1,0 +1,3 @@
+interface:
+  display_name: "Model evaluation"
+  short_description: "Evaluate a model honestly on held-out data"

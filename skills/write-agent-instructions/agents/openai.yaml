@@ -1,0 +1,3 @@
+interface:
+  display_name: "Write agent instructions"
+  short_description: "Write skills and docs an agent reads well"

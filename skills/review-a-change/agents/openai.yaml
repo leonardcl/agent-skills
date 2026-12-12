@@ -1,0 +1,3 @@
+interface:
+  display_name: "Review a change"
+  short_description: "Diff versus spec and rubric, with a dismissed ledger"

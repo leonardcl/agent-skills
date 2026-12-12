@@ -1,5 +1,6 @@
 interface:
   display_name: "Project retrospective"
-  short_description: "Project retrospective workflow and worked example"
+  short_description: "Route session lessons into skill edits and checks"
+  default_prompt: "Use $project-retrospective to turn this session into skill improvements."
 policy:
   allow_implicit_invocation: false

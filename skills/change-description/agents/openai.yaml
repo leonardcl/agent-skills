@@ -1,0 +1,3 @@
+interface:
+  display_name: "Change description"
+  short_description: "Open a reviewable pull request and keep it green"

@@ -23,7 +23,8 @@ SOFTWARE.
 
 ---
 
-Step 4 of SKILL.md adapts an idea from NVIDIA Agent Skills
+The weak-image list in step 8 of SKILL.md, and its use as a labelling queue in
+references/training.md, adapt an idea from NVIDIA Agent Skills
 (https://github.com/NVIDIA/skills), Copyright (c) 2026 NVIDIA Corporation,
 licensed under the Apache License, Version 2.0. No text or code is copied.
 The licence text follows.

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Guided setup"
+  short_description: "Bash wizard for setup steps only a person can do"

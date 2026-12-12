@@ -1,5 +1,6 @@
 interface:
   display_name: "Verify user path"
-  short_description: "Verify user path workflow and worked example"
+  short_description: "Generate a verify skill that drives the app like a user"
+  default_prompt: "Use $verify-user-path to build a scripted proof for this app."
 policy:
   allow_implicit_invocation: false

@@ -1,0 +1,136 @@
+{
+  "name": "Courtyard house, 8 x 15 m (sample)",
+  "country": "id",
+  "people": 4,
+  "site": {
+    "lot": [0, 0, 8, 15], "street": "bottom", "north": 0, "lat": -7.26, "lon": 112.75, "tz": 7,
+    "setback": {"bottom": 3, "top": 2}, "max_coverage": 0.6, "max_floor_ratio": 1.2, "min_green": 0.1,
+    "neighbours": [{"rect": [-7, 1, 6.9, 11], "h": 5.5}, {"rect": [8.1, 2, 7, 10], "h": 4.2}]
+  },
+  "when": {"day": 340, "hour": 8.5},
+  "walls": {"ext": 0.15, "int": 0.12},
+  "style": {"facade": "#e6dccb", "frame": "#33423b", "roof": "#8c4a2f", "wood": "#9a6a3f", "door": "#7d4f2c", "fabric": "#5f7468", "accent": "#c0673d", "cabinet": "#5f7468", "counter": "#cfc7ba"},
+  "levels": [
+    {
+      "id": "L1", "name": "Ground floor", "height": 3.0, "slab": 0.2, "facade": "brick",
+      "rooms": [
+        {"id": "living", "name": "Living", "use": "living", "rect": [3, 8.6, 4.9, 3.3], "floor": "terrazzo"},
+        {"id": "dining", "name": "Dining", "use": "dining", "rect": [3, 4.4, 2.6, 4.2], "floor": "terrazzo"},
+        {"id": "kitchen", "name": "Kitchen", "use": "kitchen", "rect": [3, 2.1, 4.9, 2.3], "floor": "terrazzo"},
+        {"id": "guest", "name": "Guest room", "use": "bedroom", "rect": [0.1, 7.2, 2.9, 2.8], "floor": "oak"},
+        {"id": "bath1", "name": "Bath", "use": "bath", "rect": [1.15, 5.4, 1.85, 1.8], "floor": "tile_grey", "wall": "#dfe5df"},
+        {"id": "stairhall", "name": "Stairs, laundry", "use": "stairs", "poly": [[0.1, 2.1], [3, 2.1], [3, 5.4], [1.15, 5.4], [1.15, 7.2], [0.1, 7.2]], "floor": "terrazzo"},
+        {"id": "court", "name": "Courtyard", "use": "garden", "rect": [5.6, 4.4, 2.4, 4.2], "floor": "grass", "enclosed": true},
+        {"id": "carport", "name": "Carport", "use": "carport", "rect": [0, 10, 3, 5], "floor": "paving"},
+        {"id": "front", "name": "Front garden", "use": "garden", "rect": [3, 11.9, 5, 3.1], "floor": "grass"},
+        {"id": "service", "name": "Service yard", "use": "service_yard", "rect": [0, 0, 8, 2.1], "floor": "paving", "enclosed": true}
+      ],
+      "open": [["living", "dining"], ["dining", "kitchen"]],
+      "doors": [
+        {"at": [3, 10.95], "w": 0.95, "into": "living", "hinge": "top", "entry": true},
+        {"at": [3, 7.9], "w": 0.8, "into": "guest", "hinge": "top"},
+        {"at": [2.55, 5.4], "w": 0.7, "into": "bath1", "hinge": "right"},
+        {"at": [3, 4.9], "w": 0.9, "type": "open", "h": 2.4},
+        {"at": [1.7, 2.1], "w": 0.8, "into": "stairhall", "hinge": "left"},
+        {"at": [5.6, 6.5], "w": 2.6, "h": 2.4, "type": "glass_slide"},
+        {"at": [6.9, 4.4], "w": 1.6, "h": 2.2, "type": "glass_slide"}
+      ],
+      "windows": [
+        {"at": [5.8, 11.9], "w": 3.0, "h": 1.9, "sill": 0.45, "shade": 0.7},
+        {"at": [6.8, 8.6], "w": 1.8, "h": 1.8, "sill": 0.5},
+        {"at": [1.5, 10], "w": 1.4, "h": 1.2, "sill": 0.9},
+        {"at": [4.8, 2.1], "w": 1.6, "h": 0.9, "sill": 1.15}
+      ],
+      "items": [
+        {"type": "sofa3", "room": "living", "wall": "right", "along": "center"},
+        {"type": "rug", "at": [6.3, 10.3], "face": "left", "w": 2.4, "d": 1.8, "color": "#b9ab94"},
+        {"type": "coffee_table", "at": [6.1, 10.3], "face": "left"},
+        {"type": "tv", "room": "living", "wall": "left", "along": 0.85, "w": 1.4},
+        {"type": "shoe_cabinet", "room": "living", "wall": "bottom", "along": 0.6, "w": 1.0},
+        {"type": "plant_tall", "at": [7.52, 11.55], "w": 0.5, "d": 0.5},
+        {"type": "floor_lamp", "at": [7.55, 8.95]},
+        {"type": "dining6", "at": [4.3, 6.45], "face": "left", "w": 1.7, "d": 0.85},
+        {"type": "pendant", "at": [4.3, 6.45], "w": 0.5, "d": 0.5},
+        {"type": "fridge", "room": "kitchen", "wall": "top", "along": "start"},
+        {"type": "counter", "at": [5.41, 2.475], "w": 3.3, "face": "down"},
+        {"type": "sink", "at": [4.8, 2.475], "face": "down"},
+        {"type": "hob", "at": [6.02, 2.475], "face": "down"},
+        {"type": "hood", "at": [6.02, 2.425], "face": "down"},
+        {"type": "tall_cabinet", "room": "kitchen", "wall": "top", "along": "end", "w": 0.7},
+        {"type": "stairs", "at": [0.63, 5.005], "face": "up", "w": 0.88, "d": 4.25, "steps": 18, "to": "hall2"},
+        {"type": "washer", "room": "stairhall", "wall": "right", "along": "start"},
+        {"type": "shower", "at": [2.49, 6.69], "face": "up"},
+        {"type": "toilet", "at": [1.62, 6.8], "face": "up"},
+        {"type": "basin", "room": "bath1", "wall": "top", "along": 0.3},
+        {"type": "bed_single", "room": "guest", "wall": "left", "along": "end", "w": 1.2},
+        {"type": "wardrobe", "room": "guest", "wall": "left", "along": "start", "w": 1.2},
+        {"type": "tree", "at": [6.8, 6.9], "w": 1.9, "d": 1.9, "h": 4.2},
+        {"type": "shrub", "at": [7.5, 4.95]}, {"type": "shrub", "at": [7.5, 8.1]},
+        {"type": "tree", "at": [6.9, 13.8], "w": 2.0, "d": 2.0, "h": 4.0},
+        {"type": "shrub", "at": [4.2, 12.5]}, {"type": "shrub", "at": [5.2, 12.5]}, {"type": "shrub", "at": [6.1, 12.45]},
+        {"type": "car", "at": [1.35, 12.5], "face": "down"},
+        {"type": "washing_line", "at": [5.5, 1.0], "face": "down"},
+        {"type": "ac_outdoor", "at": [7.4, 0.4], "face": "down"},
+        {"type": "fence", "at": [5.5, 14.95], "w": 5.0, "h": 1.2, "face": "down"},
+        {"type": "fence", "at": [7.95, 6.5], "w": 4.2, "h": 2.6, "face": "left", "color": "#e6dccb"}
+      ]
+    },
+    {
+      "id": "L2", "name": "Upper floor", "height": 2.8, "slab": 0.2,
+      "rooms": [
+        {"id": "hall2", "name": "Landing", "use": "hall", "rect": [0.1, 7.2, 2.9, 1.4], "floor": "oak"},
+        {"id": "void", "name": "Void", "use": "void", "rect": [0.1, 4.1, 1.05, 3.1], "walls": true},
+        {"id": "study", "name": "Study", "use": "study", "poly": [[0.1, 2.1], [3, 2.1], [3, 5.4], [1.15, 5.4], [1.15, 4.1], [0.1, 4.1]], "floor": "oak"},
+        {"id": "bath2", "name": "Bath", "use": "bath", "rect": [1.15, 5.4, 1.85, 1.8], "floor": "tile_grey", "wall": "#dfe5df"},
+        {"id": "gallery", "name": "Family gallery", "use": "family", "rect": [3, 4.4, 2.6, 4.2], "floor": "oak"},
+        {"id": "master", "name": "Main bedroom", "use": "bedroom", "rect": [3, 8.6, 4.9, 3.3], "floor": "oak"},
+        {"id": "bed2", "name": "Bedroom 2", "use": "bedroom", "rect": [0.1, 8.6, 2.9, 3.2], "floor": "oak"},
+        {"id": "bed3", "name": "Bedroom 3", "use": "bedroom", "rect": [3, 2.1, 4.9, 2.3], "floor": "oak"}
+      ],
+      "open": [["hall2", "gallery"]],
+      "doors": [
+        {"at": [0.63, 7.2], "w": 0.9, "type": "open", "h": 2.4},
+        {"at": [2.4, 7.2], "w": 0.7, "into": "bath2", "hinge": "right"},
+        {"at": [2.4, 8.6], "w": 0.8, "into": "bed2", "hinge": "right"},
+        {"at": [3.7, 8.6], "w": 0.85, "into": "master", "hinge": "left"},
+        {"at": [3.65, 4.4], "w": 0.8, "into": "bed3", "hinge": "left"},
+        {"at": [3, 4.9], "w": 0.8, "into": "study", "hinge": "bottom"}
+      ],
+      "windows": [
+        {"at": [5.8, 11.9], "w": 2.8, "h": 1.5, "sill": 0.9},
+        {"at": [6.8, 8.6], "w": 1.6, "h": 1.4, "sill": 0.9},
+        {"at": [1.5, 11.8], "w": 1.8, "h": 1.5, "sill": 0.9},
+        {"at": [5.4, 2.1], "w": 2.0, "h": 1.2, "sill": 0.9},
+        {"at": [6.8, 4.4], "w": 1.4, "h": 1.2, "sill": 0.9},
+        {"at": [1.55, 2.1], "w": 1.6, "h": 1.2, "sill": 0.9},
+        {"at": [5.6, 6.5], "w": 2.8, "h": 1.6, "sill": 0.9}
+      ],
+      "items": [
+        {"type": "bed_king", "room": "master", "wall": "right", "along": "center"},
+        {"type": "nightstand", "room": "master", "wall": "right", "along": 0.45},
+        {"type": "nightstand", "room": "master", "wall": "right", "along": -0.45},
+        {"type": "wardrobe", "room": "master", "wall": "left", "along": "end", "w": 2.2},
+        {"type": "rug", "at": [6.3, 10.3], "face": "left", "w": 2.6, "d": 2.0, "color": "#c9b79b"},
+        {"type": "bed_single", "room": "bed2", "wall": "left", "along": "end", "w": 1.2},
+        {"type": "wardrobe", "room": "bed2", "wall": "top", "along": "start", "w": 1.5},
+        {"type": "desk", "room": "bed2", "wall": "right", "along": 1.34, "w": 1.0, "d": 0.5},
+        {"type": "bed_single", "room": "bed3", "wall": "right", "along": "start"},
+        {"type": "desk", "at": [4.6, 2.46], "face": "down", "w": 1.2, "d": 0.55},
+        {"type": "wardrobe", "at": [5.1, 4.04], "face": "up", "w": 1.3},
+        {"type": "desk", "room": "study", "wall": "top", "along": "center", "w": 1.6, "d": 0.65},
+        {"type": "bookshelf", "room": "study", "wall": "left", "along": 1.2, "w": 1.0},
+        {"type": "shower", "at": [2.49, 5.91], "face": "down"},
+        {"type": "toilet", "at": [1.62, 5.8], "face": "down"},
+        {"type": "basin", "room": "bath2", "wall": "bottom", "along": 0.3},
+        {"type": "sofa2", "room": "gallery", "wall": "left", "along": 1.9, "w": 1.6},
+        {"type": "plant_tall", "at": [5.25, 8.2]},
+        {"type": "pendant", "at": [4.3, 6.4]}
+      ]
+    }
+  ],
+  "roofs": [
+    {"type": "gable", "rect": [0.025, 8.525, 7.95, 3.45], "ridge": "x", "pitch": 28, "overhang": {"top": 0, "bottom": 0.9, "left": 0, "right": 0}},
+    {"type": "gable", "rect": [0.025, 2.025, 7.95, 2.45], "ridge": "x", "pitch": 28, "overhang": {"top": 0.7, "bottom": 0, "left": 0, "right": 0}},
+    {"type": "flat", "rect": [0.025, 4.475, 5.65, 4.05], "overhang": {"top": 0, "bottom": 0, "left": 0, "right": 0.5}}
+  ]
+}

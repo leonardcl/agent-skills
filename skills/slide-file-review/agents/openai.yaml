@@ -1,0 +1,3 @@
+interface:
+  display_name: "Slide file review"
+  short_description: "Check a pptx for CJK font, line-break and layout faults"

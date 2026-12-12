@@ -1,0 +1,3 @@
+interface:
+  display_name: "Trace a decision"
+  short_description: "How, why and what the source says, with confidence"

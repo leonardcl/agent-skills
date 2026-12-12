@@ -1,0 +1,3 @@
+interface:
+  display_name: "Module boundaries"
+  short_description: "Sketch and red-flag the shape; pin behavior before reshaping"

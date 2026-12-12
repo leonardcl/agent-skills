@@ -1,5 +1,5 @@
 interface:
   display_name: "Room layout"
-  short_description: "Room layout workflow and worked example"
+  short_description: "Floor plans, fit checks and schedules for a home or room"
 policy:
   allow_implicit_invocation: false

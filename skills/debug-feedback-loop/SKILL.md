@@ -100,7 +100,7 @@ Reply with what was broken, the root cause (the first bad transition), the fix a
 
 ## Slow is a bug
 
-Own the measurement: never read source instead of measuring, and never claim a ceiling without running it. For slowness, a metric to tune against a target, or a performance regression, follow [the performance guide](references/performance.md): the baseline trace by platform, eight strategy families and the one-change-per-measurement loop.
+Own the measurement: never read source instead of measuring, and never claim a ceiling without running it. For slowness, a metric to tune against a target, or a performance regression, follow [the performance guide](references/performance.md): the baseline trace by platform, eight strategy families, the one-change-per-measurement loop, and the checks a number passes before you report it or pick an option from it.
 
 ## Diagnosis only
 

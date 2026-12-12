@@ -48,7 +48,7 @@ Each lesson is one HTML file in `lessons/`, linked to the shared stylesheet and 
 - Short, completable in one sitting, with one tangible win the learner can build on. Working memory is small; stay inside it.
 - Tied directly to the mission and inside the zone of proximal development. Teach the knowledge first, then practise the skill in a feedback loop that is as tight and as automatic as possible: a quiz widget that grades itself, or a checklist of real-world steps with observable outcomes.
 - Ask for a prediction before you demonstrate. If the learner already succeeds, change one relevant condition to find the edge of their understanding. If they struggle, work one example and have them explain the step that changed the outcome. Use different inputs for the independent attempt.
-- Quizzes: every option has the same number of words, and the same number of characters when possible. No formatting clues.
+- Quizzes: every option has the same number of words, and the same number of characters when possible, and the correct answer's position varies across questions. No clues from formatting or order.
 - Clean, readable typography, since the learner returns to review. Link (HTML anchors) to earlier lessons and to `reference/` docs. Use `GLOSSARY.md` terms once they exist.
 - Recommend one primary source to read or watch: the highest-trust one you found.
 - End with a reminder that the learner can ask follow-up questions here. You are the teacher.

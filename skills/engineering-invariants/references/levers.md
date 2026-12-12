@@ -16,6 +16,8 @@ When you catch yourself writing the same instruction a second time:
 
 Pick the strongest mechanism the situation allows, in this order: a state that cannot compile, then a lint rule or banned API that fails CI, then a canonical helper, then a runtime check. People and agents copy whatever the surrounding code already does, so a weaker guard becomes the next template. If the fix is structural, use only the structural fix; the instruction was the symptom.
 
+Prove each new check on the real mistake: keep a sanitized fixture from the commit, review comment or incident it came from, plus a similar case that must pass, and show the check rejecting the first for the intended reason and passing the second before you delete the prose rule. Name where it runs (a hook, a pre-commit step, continuous integration). A lint error names the file, type or function to use instead. When the pattern is already common, fail only when a change adds more. An exception sits on the offending line with its reason, an expiry date and who approved it.
+
 Route every correction to the right layer:
 
 - One-off: a note where the next reader looks, whichever tool or assistant they use. A project fact goes in the project's README or status file; knowledge worth keeping goes in your notes. One assistant's private memory reaches only that assistant.

@@ -39,6 +39,8 @@ REPORT       PASS / ISSUES / BLOCKED, what you actually ran, evidence, deviation
 - `ISSUES`: work done but something is wrong or unmet; one line per issue with evidence.
 - `BLOCKED`: could not proceed; what blocked it, the last evidence, the options.
 
+When independently finished tickets meet, run one user path they share on the combined revision and check it against the specification before you call the work done. Each ticket still lands under the project's own branch and review rules; this check needs no extra branch or worktree of its own.
+
 Do not paste raw worker output into your own report. Keep a compact result table, one-line evidenced issues, and explicit gaps or dropouts. If a worker drops out, proceed with N - 1 and note it.
 
 ## Example

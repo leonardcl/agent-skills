@@ -2,7 +2,7 @@
 
 Read when the work runs in a browser or a webview: a site, a web app, a PWA, or the content of an Electron or Tauri window. The rules are in [principles.md](principles.md); this file maps them to CSS, Pointer Events and spring libraries. Phone-browser quirks (viewport height, input zoom, tap highlight, safe areas): [mobile interactions](../../mobile-interactions/SKILL.md). One transition end to end: [interaction motion](../../interaction-motion/SKILL.md).
 
-Most of this file comes from Emil Kowalski's apple-design skill, which translated Apple's WWDC talks (chiefly Designing Fluid Interfaces, 2018) to the web.
+Most of this file comes from Emil Kowalski's apple-design skill, which translated Apple's WWDC talks (chiefly Designing Fluid Interfaces, 2018) to the web; the two drag-follower rules under Direct manipulation are rewritten from his gestures skill (emilkowalski/skill at commit `8191efe`, MIT).
 
 ## Response
 
@@ -32,6 +32,8 @@ el.addEventListener('pointerdown', (e) => {
 
 - Set `touch-action: none` on the dragged element (or `pan-y` when the drag is horizontal), or the browser scrolls instead of sending pointer moves.
 - Track a short history of positions and timestamps; the current point alone gives no velocity.
+- Followers read the drag value: in Motion, `useTransform(y, [0, sheetHeight], [1, 0])` drives the scrim's opacity from the sheet's offset; by hand, write both in the same `pointermove` handler.
+- While the pointer is down, the dragged element has no CSS `transition`; with one, each move eases toward the pointer and the element lags behind it. Mark the element on `pointerdown` and clear the mark on `pointerup` (a class, or the attribute your drawer library sets during a drag), and turn the transition off on that mark. The release animation takes over when the pointer lifts.
 
 ## Springs
 

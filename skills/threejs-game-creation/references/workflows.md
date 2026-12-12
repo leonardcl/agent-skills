@@ -16,6 +16,17 @@ Map each audible cue to a game event. For a collectible, synthesize a short loca
 
 Keep a deterministic input sequence. If the world is blank, verify a plain mesh and camera first. If rendering works but play stalls, compare simulation updates with render timing under the same sequence.
 
+Before deep debugging, rule out the common causes:
+
+| Symptom | Usual root cause | First check |
+| --- | --- | --- |
+| Black screen only with bloom on | A NaN from a shader (`pow` of a negative, `normalize` of zero) poisons a half-float bloom chain | Disable bloom, then guard the shader inputs (`pow(max(0.0001, x), p)`) |
+| Bloom ignores bright emissive surfaces | The composer renders to an 8-bit target | Use a `HalfFloatType` render target |
+| `Feedback loop` GL error | A mesh samples the depth texture while it is drawn into it | Hide that mesh while the depth target renders, then show it again |
+| An imported submesh renders pitch black | A stray vertex-colour attribute multiplies the material | Remove the attribute or turn off `vertexColors` |
+| Controls dead under the interface overlay | The overlay catches pointer events | Set `pointer-events: none` on the overlay and back to `auto` on its buttons |
+| Good frame rate locally, very poor in automated browser tests | The headless shell renders with a software rasterizer | Launch the full browser build for that run, for example Playwright's `channel: 'chromium'` |
+
 ## threejs-game-director
 
 Write the one-minute play loop as start, choice, visible feedback, finish and replay. Build the simplest playable path before commissioning assets. A player must be able to start and finish using only the included controls.

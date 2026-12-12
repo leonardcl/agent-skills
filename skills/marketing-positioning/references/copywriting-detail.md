@@ -20,3 +20,14 @@ Examples:
 - "See Pricing for My Team"
 
 ---
+
+## Four ways an unsupported claim returns
+
+Check each line of the copy against all four:
+
+- A fact loses its condition in the headline: "up to 40% off" without "on annual plans".
+- An implication is stated as fact: a supplied security audit becomes "bank-grade security".
+- A claim that was declined comes back softened: "trusted by many".
+- A credential appears that nobody supplied: "certified".
+
+On a page you build, the main CTA must work: link it to the supplied destination or to a section on the page, and tell the owner what to replace. Never ship a dead or placeholder link.

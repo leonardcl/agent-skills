@@ -23,13 +23,15 @@ Recommended: <your recommended answer>
 Recommended: <your recommended answer>
 ```
 
+Word each question so that "yes" accepts your recommendation.
+
 Each round the user answers reshapes the tree: settled decisions push the frontier outward and unblock the questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a later round, not this one.
 
 ## Steps
 
 1. Inspect the current behavior and the material first: the code, the docs, the hardware, the existing records. List only the decisions that material cannot answer. Done when every remaining question is a choice, not a fact.
 2. Ask the frontier as one numbered round, each question with a concrete example of the conflict it settles and an implementable recommended answer. Done when the round is sent and you are waiting.
-3. Fold the answers into the tree, record each settled term as it lands, and ask the next frontier. Done when the frontier is empty: every branch visited, nothing left silently assumed.
+3. Fold the answers into the tree, record each settled term as it lands, and ask the next frontier. Done when the frontier is empty: every branch visited, every fact looked up, nothing left silently assumed.
 4. Close with the decisions. Do not build on them until the user confirms the shared understanding or settles the last round with "go with your defaults".
 
 ## Bounds
@@ -37,7 +39,7 @@ Each round the user answers reshapes the tree: settled decisions push the fronti
 - Default two rounds. Run a third only if the frontier is still non-empty after the second, and say so.
 - Ask the whole frontier per round, never one question at a time.
 - Every question carries a recommended answer. "Go with your defaults" or "just do it" settles the whole round with the recommendations.
-- Finding facts is your job, never the user's. When a frontier question needs a fact from the environment (the filesystem, a tool, a datasheet, a config), look it up yourself; dispatch a worker only if the lookup is long and workers exist. Do not block on it: a running lookup is an unsettled prerequisite, so only the questions downstream of it wait, and you ask the rest of the frontier now.
+- Finding facts is your job, never the user's. When a frontier question needs a fact from the environment (the filesystem, a tool, a datasheet, a config), look it up yourself; dispatch a worker only if the lookup is long and workers exist. Finish the lookups a round depends on before you send it: a round sent while a lookup runs can change under the user or arrive as an extra batch, and the bound is two rounds.
 - Never ask a fact. Before asking, classify each question. If the answer is something you can observe by running something (behavior, timing, layout, output, whether a sensor reads at all), build the smallest check with [test-a-prototype](../test-a-prototype/SKILL.md) or a script and report the observation instead. Keep the question for a product or preference call no experiment can settle.
 - Cross-check claims against the code or the hardware when both exist: "The code cancels whole orders, but you just said partial cancellation is possible. Which is right?"
 - The decisions are the user's. Put each one to them and wait; an unanswered question stays open.
@@ -48,7 +50,7 @@ Three modes. The first is the default; the other two only add to it inside a pro
 
 1. **Decisions in chat.** Close with a numbered list of what was settled and what was assumed on your recommendation.
 2. **Decision record.** Write one only when all three hold: it is hard to reverse (changing your mind later costs real effort), it would surprise a reader without context, and it came from a real trade-off with genuine alternatives. Any one missing, skip it. Format and location: [decision records and glossary](references/decision-records.md).
-3. **Glossary.** When a term is settled, append it to the project's glossary file the moment it lands, creating the file lazily and never using it for anything but the glossary (no specs, no implementation notes). If the file exists, read it silently first and call out any term the user uses that conflicts with it. Be opinionated: one canonical word per concept, the others under Avoid. Only terms specific to this project; general programming concepts do not belong. Format: [decision records and glossary](references/decision-records.md).
+3. **Glossary.** When a term is settled, append it to the project's glossary file the moment it lands, creating the file lazily and never using it for anything but the glossary (no specs, no implementation notes). If the file exists, read it silently first and call out any term the user uses that conflicts with it. Be opinionated: one canonical word per concept, the others under Avoid. When a definition mentions another glossary term, bold it and let the sentence say how the two relate. Only terms specific to this project; general programming concepts do not belong. Format: [decision records and glossary](references/decision-records.md).
 
 Outside a repository (a partner, grant, hardware or pricing decision with no project directory) the skill is stateless: mode 1 only.
 

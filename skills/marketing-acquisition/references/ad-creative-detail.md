@@ -14,3 +14,8 @@ Selected from the MIT-licensed ad-creative workflow by Corey Haines. Use with a 
 - **Retiring creative too early** — Allow 1,000+ impressions before judging
 
 ---
+
+## Claims in the picture and the CTA
+
+- **What the image shows is a claim too.** A product feature, an included item, a size or a belief about the audience comes from the supplied facts, reviews or comments, or is labelled a hypothesis to test.
+- **A supplied CTA is used exactly.** When the brief supplies a call to action, every concept uses it word for word; vary the message, the visual and the audience instead.

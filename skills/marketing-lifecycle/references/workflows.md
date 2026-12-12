@@ -2,15 +2,15 @@
 
 ## churn-prevention
 
-Define churn separately for accounts, seats and revenue. Compare cohorts at the same age, distinguish voluntary cancellation from payment failure and match an intervention to the observed cause.
+Define churn separately for accounts, seats and revenue. Compare cohorts at the same age, distinguish voluntary cancellation from payment failure and match an intervention to the observed cause. When the customer has asked to cancel, give the verified way to cancel first; any offer is optional and leaves that path open. Retry timing, access changes and data retention come from the billing policy, never from a sample sequence.
 
 ## cold-email
 
-Draft a single fictional message from an approved product fact and stated recipient role. Explain relevance without inferred personal details, give a low-friction response option and mark it for internal review only.
+Draft a single fictional message from an approved product fact and stated recipient role. Explain relevance without inferred personal details, give a low-friction response option and mark it for internal review only. Never invent a meeting time, a booking link or a customer quote.
 
 ## emails
 
-Give every email draft a trigger, recipient state, useful content and stop condition. Walk one sample subscriber through the sequence and suppress reminders after the target action.
+Give every email draft a trigger, recipient state, useful content and stop condition. Walk one sample subscriber through the sequence and suppress reminders after the target action. A subject line is read on its own, so it keeps a fact's condition. When correcting a draft, change only what the facts contradict and keep the rest.
 
 ## onboarding
 

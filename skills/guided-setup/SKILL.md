@@ -7,7 +7,7 @@ description: "Write a bash wizard that walks a person through setup steps only t
 
 A wizard is a bash script that walks a person, stage by stage, through a manual procedure that is tedious to do by hand and tedious to re-explain to an agent every time. It opens each URL, says exactly what to click and copy, captures the values, writes them where they belong, asks before anything irreversible and shows how many stages are left. Typical targets: a hosting panel's FTP or DNS page, a VPN admin console, a device's web admin page, a dataset access request, a .env file on a remote server.
 
-The UX is already solved by [template.sh](template.sh): stage-by-stage progress, confirmation gates, URL opening on macOS, Linux and WSL, hidden secret entry, idempotent .env upserts, a warning when the .env file is not ignored by git, and a closing summary. The library never sends a value anywhere. It writes only to the local `ENV_FILE` and opens URLs in the person's own browser. Your job is to scope the procedure and author its stages. Never hand-edit the library above the `STAGES` marker. It is identical in every wizard, and that consistency is the point.
+The UX is already solved by [template.sh](template.sh): stage-by-stage progress, confirmation gates, URL opening on macOS, Linux and WSL, hidden secret entry, idempotent .env upserts that quote each value and create the file readable by its owner only, a warning when the .env file is not ignored by git, and a closing summary. The library never sends a value anywhere. It writes only to the local `ENV_FILE` and opens URLs in the person's own browser. Your job is to scope the procedure and author its stages. Never hand-edit the library above the `STAGES` marker. It is identical in every wizard, and that consistency is the point.
 
 Save the wizard as `<project>/tools/setup-<slug>.sh`. When the project has no `tools/` folder, save it in a gitignored scratch folder and delete it when the job is done. Commit it only when the user wants a repeatable setup path in the repository.
 
@@ -33,7 +33,7 @@ Done when every stage traces to concrete instructions a stranger could follow, e
 
 ## 3. Author the wizard
 
-Copy `template.sh` to the target path. Replace the example stage with one `stage` call per step, in dependency order, and set `TOTAL_STAGES` to match. Use only the library helpers:
+Copy `template.sh` to the target path. Replace the example stage inside `run_wizard` with one `stage` call per step, in dependency order, and set `TOTAL_STAGES` to match. Keep the last line, `run_wizard "$@"; exit`: bash then reads the whole file before the first prompt, so an edit made while the wizard runs cannot break it. Use only the library helpers:
 
 | Helper | What it does |
 |---|---|

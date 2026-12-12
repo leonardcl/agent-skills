@@ -38,6 +38,8 @@ Adding a tool is a dependency decision; state it. With no rung available, run re
 
 The steps call the real functions; preconditions and postconditions come from the specification. The guard check fails when the code accepts what the specification forbids or refuses what it allows, which keeps the model from describing code that does not exist.
 
+Each model step is one indivisible step in the code: cite the function, and split the step wherever another actor can run (an await, a callback, I/O) unless a real lock or transaction spans the gap. In each gap, try cancel, retry and restart. A model that passes never stands in for proof on the device or hardware the code drives.
+
 [property_check.py](../property_check.py) uses Python's standard library only. Its stand-in `pay` and `cancel` functions model an invoice with a total of 3. Replace them with imports of the project's functions and write each step's values, precondition and postcondition from the specification.
 
 ```sh
@@ -59,3 +61,17 @@ On the stand-ins it stays green on the clean functions and turns red on each of 
 - **Sampled:** chosen or random cases. A pass says nothing about the rest.
 
 Write "verified" only for an exhaustive check, and name its bounds. With two or more components, check the seams (one component's guarantee meets the next one's precondition) and give the combined model its own check. Say what every model leaves out: concurrency, the clock, the network and values not tried.
+
+## 7. Keep it true to the code
+
+For a check kept in the repository, record beside it the functions it covers, other code that writes the state it guards, its bounds, and the commit at which you last confirmed the model describes that code (the sync commit). A model that still passes after the covered code changed is the dangerous case: it proves something about code that no longer exists.
+
+When covered code changes:
+
+1. Run the old check first and record the result.
+2. Read every commit to the covered code since the sync commit, including renamed, split or moved functions and new code that writes the guarded state.
+3. Update the model from the code, never from what makes it pass. Change a property only for a promise the change made on purpose, and cite the evidence (a doc comment, a test, the commit message).
+4. Rerun. A pass must still go red on a planted break of the new code. On a failure, replay the counterexample against the real code one step at a time: a step that cannot happen means the model is wrong; if every step happens, it is a bug, named with the commit that introduced it.
+5. Move the sync commit only after the recheck; a blocked check keeps its old one.
+
+Report each check as in sync, model drift fixed, promise changed on purpose (with the evidence), bug, or blocked (with the reason). Done when every covered check has one of those outcomes and its recorded sync commit matches.

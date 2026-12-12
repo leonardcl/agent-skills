@@ -2,6 +2,9 @@
 
 Selected from the MIT-licensed cro workflow by Corey Haines. Use with a supplied local fixture.
 
+### The Three Answers Test
+For a busy screen, first answer three questions from the screen alone: what is it, what do I get, and where do I act. Then report before and after counts of words, buttons, exits and steps for any change you propose.
+
 ### Homepage CRO
 - Clear positioning for cold visitors
 - Quick path to most common conversion

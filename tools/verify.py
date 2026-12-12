@@ -30,6 +30,8 @@ def structure():
     catalog = (ROOT / "CATALOG.md").read_text()
     names = []
     for skill in sorted(SKILLS.iterdir()):
+        if not skill.is_dir() or skill.name.startswith("."):
+            continue
         name = skill.name
         names.append(name)
         body = (skill / "SKILL.md").read_text()
@@ -40,7 +42,7 @@ def structure():
             require((skill / filename).stat().st_size > 0, f"{name}/{filename}")
         require(f"(skills/{name}/SKILL.md)" in catalog, f"Missing catalog entry for {name}")
     for path in ROOT.rglob("*"):
-        if ".git" in path.parts or "__pycache__" in path.parts:
+        if "__pycache__" in path.parts or any(part.startswith(".") for part in path.relative_to(ROOT).parts):
             continue
         require(not path.is_symlink(), f"Unexpected symlink {path}")
         if not path.is_file():
@@ -85,7 +87,7 @@ def examples(names):
         require((profile / names[0]).is_dir(), "Conflicting entry was lost")
         run(python, SKILLS / "notebook-links/test_vault_graph.py")
         slides = run(python, SKILLS / "slide-file-review/check_deck.py", "--self-test")
-        require("5 findings" in slides, slides)
+        require("6 findings" in slides, slides)
         ratio = run(python, SKILLS / "interface-accessibility/contrast-check.py", "--selftest")
         require("9 reference pairs" in ratio, ratio)
         room = SKILLS / "room-layout"

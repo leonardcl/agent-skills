@@ -3,11 +3,11 @@
 PowerPoint, plus off-slide geometry and text left under cover-ups. Reads the file as a zip of XML (standard
 library only); never writes to the deck.
 
-  python3 check_deck.py deck.pptx [--margin-px 40]
+  python3 check_deck.py deck.pptx [--margin-px 40] [--footer-top-px 680 --no-footer 1]
   python3 check_deck.py --self-test
 
 Codes: ea-missing (error), latin-break (error when the deck has English text), off-slide (error for text,
-warning otherwise), off-margin, font-missing, font-variable, near-white-cover, covered-text, hidden-text,
+warning otherwise), footer-overlap (error), off-margin, font-missing, font-variable, near-white-cover, covered-text, hidden-text,
 ea-latin-face (warnings). Exit 0 when there are no errors, 1 on any error, 2 when the file cannot be read."""
 import argparse, colorsys, math, os, posixpath, re, sys, tempfile, zipfile
 import xml.etree.ElementTree as ET
@@ -308,6 +308,7 @@ class Slide:
              "hidden": nv is not None and nv.get("hidden") in ("1", "true"), "breaks": 0,
              "opaque": False, "rgb": None, "rectish": False, "text": "", "ea_missing": [], "ea_latin": []}
         ph = ph_of(el)
+        s["ph"] = ph[0] if ph else None
         lay = find_ph(self.layout_phs, ph)
         mas = find_ph(self.master.phs, ph_of(lay) or ph, by_type=True)
         xfrm = el.find("p:xfrm", NS) if kind == "graphicFrame" else el.find("p:spPr/a:xfrm", NS)
@@ -433,7 +434,7 @@ def pages(nums):
     return ", ".join(str(n) for n in nums[:12]) + (" ..." if len(nums) > 12 else "")
 
 
-def check(path, margin_px=None):
+def check(path, margin_px=None, footer_px=None, no_footer=()):
     """Return (findings, info, meta). A finding is (slide number or 0 for the deck, severity, shape name, code, message)."""
     pkg = Pkg(path)
     pres_part = pkg.target("", "officeDocument") or "ppt/presentation.xml"
@@ -490,7 +491,7 @@ def check(path, margin_px=None):
             "%d at %s (%s)" % (n, where, f) for (where, f), n in resolved.most_common(6)))
 
     # 4. Geometry against the slide and the margin.
-    m = (margin_px or 0) * EMU_PX
+    m, foot = (margin_px or 0) * EMU_PX, (footer_px or 0) * EMU_PX
     for sl in slides:
         for s in sl.shapes:
             b = s["box"]
@@ -517,6 +518,11 @@ def check(path, margin_px=None):
                 if inside:
                     F.append((sl.num, "WARN", s["name"], "off-margin", "text box crosses the %g px margin (%s)" % (
                         margin_px, ", ".join("%s by %d px" % (lbl, round(d / EMU_PX)) for lbl, d in inside))))
+            # A body block starts above the reserved footer top; the footer's own boxes start inside the band.
+            if (foot and s["text"] and not s["hidden"] and sl.num not in no_footer and s["ph"] not in ("ftr", "sldNum", "dt")
+                    and b[1] < foot - TOL and b[3] > foot + TOL):
+                F.append((sl.num, "ERROR", s["name"], "footer-overlap", "text box ends %d px below the reserved footer top "
+                          "(%g px): %s" % (round((b[3] - foot) / EMU_PX), footer_px, snip(s["text"]))))
 
     # 5. Text left under cover-ups, raster under near-white patches, hidden shapes holding text.
     for sl in slides:
@@ -648,7 +654,9 @@ def self_test():
               + sp("Hangul in Arial", 6000000, 2000000, 4572000, 914400, txt("한국어", "Arial"))
               + sp("Off slide", 10000000, 3000000, 4000000, 914400, txt("Overflow text"))
               + sp("Stale text", 914400, 4500000, 3000000, 600000, txt("Old caption"))
-              + sp("Cover", 900000, 4400000, 3100000, 800000, "", '<a:solidFill><a:srgbClr val="FEFEFE"/></a:solidFill>'))
+              + sp("Cover", 900000, 4400000, 3100000, 800000, "", '<a:solidFill><a:srgbClr val="FEFEFE"/></a:solidFill>')
+              + sp("Body into footer", 6000000, 5800000, 4000000, 900000, txt("Long body text"))
+              + sp("Footer", 6000000, 6500000, 4000000, 300000, txt("Page 1")))
     parts = dict(SELF_TEST_PARTS)
     parts["ppt/slides/slide1.xml"] = '<p:sld xmlns:a="{a}" xmlns:p="{p}"><p:cSld><p:spTree>%s</p:spTree></p:cSld></p:sld>' % shapes
     with tempfile.TemporaryDirectory() as d:
@@ -656,7 +664,8 @@ def self_test():
         with zipfile.ZipFile(path, "w") as z:
             for name, xml in parts.items():
                 z.writestr(name, xml.replace("{a}", A).replace("{p}", P).replace("{r}", R).replace("{pr}", NS["pr"]))
-        F, info, meta = check(path)
+        F, info, meta = check(path, footer_px=680)
+        skipped, _, _ = check(path, footer_px=680, no_footer={1})
     got = {(f[3], f[2], f[1]) for f in F}
     assert ("ea-missing", "Hangul no ea", "ERROR") in got, F
     assert not any(f[3] == "ea-missing" and f[2] == "Hangul with ea" for f in F), F
@@ -664,8 +673,10 @@ def self_test():
     assert ("off-slide", "Off slide", "ERROR") in got, F
     assert ("near-white-cover", "Stale text", "WARN") in got, F
     assert any(f[3] == "ea-latin-face" and '"Hangul in Arial"' in f[4] for f in F), F
+    assert [f[2] for f in F if f[3] == "footer-overlap"] == ["Body into footer"], F
+    assert not any(f[3] == "footer-overlap" for f in skipped), skipped
     assert meta["slides"] == 1 and any(f[1] == "ERROR" for f in F)
-    print("self-test passed: ea-missing, latin-break, off-slide, near-white-cover and ea-latin-face caught on a "
+    print("self-test passed: ea-missing, latin-break, off-slide, near-white-cover, ea-latin-face and footer-overlap caught on a "
           "planted deck (%d findings)" % len(F))
     return 0
 
@@ -674,6 +685,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("deck", nargs="?", help=".pptx file to check (never modified)")
     ap.add_argument("--margin-px", type=float, help="also warn when a text box crosses this inner margin (96 dpi px)")
+    ap.add_argument("--footer-top-px", type=float, help="fail a text box that starts above this line and ends below it (96 dpi px)")
+    ap.add_argument("--no-footer", default="", help="slide numbers without the footer, e.g. 1,14")
     ap.add_argument("--self-test", action="store_true", help="build a planted deck in a temp dir and assert the checks catch it")
     a = ap.parse_args()
     if a.self_test:
@@ -681,7 +694,7 @@ def main():
     if not a.deck:
         ap.error("give a .pptx path or --self-test")
     try:
-        F, info, meta = check(a.deck, a.margin_px)
+        F, info, meta = check(a.deck, a.margin_px, a.footer_top_px, {int(n) for n in a.no_footer.split(",") if n.strip()})
     except (OSError, zipfile.BadZipFile, ET.ParseError, ValueError, KeyError) as e:
         sys.stderr.write("slide-file-review: cannot read %s: %s\n" % (a.deck, e))
         return 2

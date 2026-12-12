@@ -16,6 +16,14 @@ Does the code actually do what the intent says it should?
 
 When you find a potential bug, trace the execution path. Do not just flag "this could be null"; show the call chain that makes it null.
 
+## Breakage outside the code path
+
+Does the change break how people run, build or deploy the code, or open something that was gated?
+
+- Run and build: a renamed or new environment variable or config key, a moved secret read, a remapped port or host, a new script or prerequisite a developer or deploy must now run. When the diff changes configuration, run the documented old start path against the new defaults in an isolated copy, never a live host, and name what fails.
+- Gates: a feature behind a flag, a demo mode or an internal-only check that becomes reachable. Trace the disabled path as well as the enabled one: the hidden route, direct entry by URL or API, and the server's response.
+- Intended breakage: when breaking it is the stated intent and the scope is contained, it is not a finding; name it in the intent paragraph as intended, apart from accidental breakage. Report it anyway when the author likely under-weights the effect.
+
 ## Root causes and symptoms
 
 Is the code fixing the actual problem or papering over a symptom?

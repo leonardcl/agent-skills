@@ -32,7 +32,7 @@ Read [heritage.md](heritage.md) when a screen feels wrong and no current rule na
 An interface feels alive when motion starts from the on-screen value, inherits the input's velocity, projects momentum forward, and can be grabbed and reversed at any instant.
 
 - Response: feedback on press, not release, and continuous through the gesture. Every delay on the input path (debounce, timer, transition wait) is a regression until it earns its place.
-- Direct manipulation: dragged content tracks the finger or pointer 1:1 from where it was grabbed.
+- Direct manipulation: dragged content tracks the finger or pointer 1:1 from where it was grabbed. Anything that moves with it (a scrim's opacity, the page receding behind a sheet) is computed from the drag position, never run as its own animation, so it stays matched when the person reverses.
 - Interruptible: any animation can be grabbed and reversed mid-flight, the new motion starts from the presented value, and input is never locked during a transition.
 - Springs for anything a person touches, set by damping ratio and response (seconds to reach the target, not a duration). Default damping 1.0, response 0.3 to 0.4 s; bounce (about 0.8) only after a gesture that carried momentum.
 - Velocity handoff and projection: at release the spring starts at the finger's velocity, and the snap target is the one nearest the projected resting point.

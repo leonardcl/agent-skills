@@ -56,6 +56,8 @@ Be especially careful about dismissing security findings and correctness bugs. T
 
 A good verdict is useful, not comprehensive. The author should be able to read the Act on section, fix those issues and ship with confidence. An Act on list with more than five items means you are probably not filtering hard enough.
 
+An Act on correctness or security finding carries the command that shows it (a failing test, a reproduction, the output) or the full call chain to the line. A suspicion you neither ran nor traced goes under Consider.
+
 The Dismissed section is not busywork. It is a trust mechanism: showing the author what you rejected and why lets them override your judgement where they disagree. That is worth more than hiding the rejected findings.
 
 Every dismissal names its evidence: a commit, a `file:line`, a command and what it printed, or a number. "The caller cannot pass null" names the caller's line; "consistent with the codebase" names the sibling file; "I disagree" is not a reason. A finding you cannot dismiss that way stays under Consider.

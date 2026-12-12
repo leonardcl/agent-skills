@@ -13,7 +13,8 @@ Use this workflow when the user selects it or specifically asks for this deliver
 
 1. Map each entry and exit path to its state change and final focus target.
 2. Review at full speed and frame-step the inconsistent exit. Repeat with reduced motion and a quick reopen.
-3. Record a timecoded or code-located finding and verify the same dismissal paths after the fix.
+3. Run the interrupt test on anything that can reverse (a menu, drawer, dialog, toggle or tabs), in a local or test build with demo data. Reverse it at about 30 and 70 percent of its duration and read the computed `opacity` and `transform` on the frames around the reversal: a frame-to-frame change far larger than its neighbours is a jump. Check that a second quick tap is not lost and that focus ends where it should. A menu or popover stops catching clicks as soon as it starts to close; a modal or sheet keeps the page behind it inert until the dismissal finishes and focus returns, then that page takes a fresh click, and the dismissing click never triggers what was underneath. Run it at normal speed and with reduced motion; where reduced motion makes the change instant, check the end state and focus.
+4. Record a timecoded or code-located finding and verify the same dismissal paths after the fix.
 
 ## Try it
 

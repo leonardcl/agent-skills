@@ -52,6 +52,7 @@ A leading word is a compact concept the model already holds (lesson, fog of war,
 - Check relevance line by line: exposition, a branch that should be disclosed, and anything gone stale all fail.
 - Delete failed sentences whole rather than trimming words from them.
 - The no-op test is model-relative: settle a disagreement by running the document, not by debate.
+- Before blaming a rule's wording for a failed run, check from the run's trace (the files it opened, the context it loaded) that the agent loaded that text and saw no text from another condition.
 
 ## When editing a skill
 

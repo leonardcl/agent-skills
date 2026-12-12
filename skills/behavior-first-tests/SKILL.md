@@ -17,7 +17,7 @@ Where the gate finds a cheap seam, run the red-green loop below. Where it finds 
 
 ## Seams: where tests go
 
-A seam is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals. Before writing a test, name the seam under test in one line; no test is written at an unnamed seam. You cannot test everything, so naming seams puts the effort on critical paths and complex logic instead of every edge case.
+A seam is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals. Before writing a test, name each seam under test in one line, with what it catches and what it misses; no test is written at an unnamed seam. You cannot test everything, so naming seams puts the effort on critical paths and complex logic instead of every edge case.
 
 Choose the closest entry point that produces the promised result. For an empty reading list, assert on the message a reader sees: a test of the helper that counts items misses a view that never displays the result. If the interface itself is in question (how deep the module is, where the seam belongs, what it should expose), see [module-boundaries](../module-boundaries/SKILL.md).
 
@@ -38,17 +38,18 @@ Refactoring is not part of the red-green cycle. It belongs to the review after g
 
 - **Implementation-coupled.** The test mocks internal collaborators, tests private methods, or verifies through a side channel (querying the database instead of using the interface). The tell is a test that breaks on a refactor while behavior has not changed.
 - **Tautological.** The assertion recomputes the expected value the way the code does (`expect(add(a, b)).toBe(a + b)`, a snapshot derived by hand the same way, a constant asserted equal to itself), so it passes by construction. Expected values come from an independent source of truth: a known-good literal, a worked example, the specification.
+- **Mock drift.** A boundary mock returns, raises or writes something the real dependency never would, so the test passes against behavior that does not exist. Take the mock's behavior from an independent source: a recorded response, the dependency's documentation or types, or the real library loaded at the seam ([when to mock](references/mocking.md)).
 - **Horizontal slicing.** All tests first, then all implementation. Bulk tests verify imagined behavior, test the shape of things rather than what users see, and commit you to a test structure before you understand the implementation. Slice vertically instead.
 
 ## Before you keep a test
 
 1. Name the defect it must catch.
-2. Inject that defect once and watch the test fail. Where practical, do it for real, not in your head.
+2. Inject that defect once and watch the test fail. Where practical, do it for real, not in your head. When you force the red by editing code or a fixture, diff the edited copy against the original first: an edit that did not land gives a red for some other reason.
 3. Assert results and required absences through the public interface. `toBeDefined` catches a missing result but accepts a wrong one; check the particular value when correctness needs it. When a denied operation must send no email, exercise the denial, assert that the outbox is empty, and confirm the test goes red if the denied path sends.
 4. A check that a mock was called is not a test. Check the payload or the resulting state when that is what establishes the contract.
 5. Freeze a fixed value only when it is an explicit user-facing contract (a promised default, a documented instruction), and name the defect a changed value would cause. Do not freeze incidental constants or prompt wording.
 6. Judge shared setup and the test body together. Calling the subject in a `beforeEach` is fine; asserting only on untouched fixture data is not.
-7. Give logic with many branches (a parser, a state machine, money, permission or scoring rules) a mutation pass on a throwaway copy of the project, never the working tree. Plant one small defect at a time: flip a comparison, drop a branch, shift a constant by one, return early. Run the tests after each and read every survivor: it is either a missing test or an edit no caller can observe. Report the killed and surviving counts, never a word like "strong".
+7. Give logic with many branches (a parser, a state machine, money, permission or scoring rules) a mutation pass on a throwaway copy of the project, never the working tree. Plant one small defect at a time: flip a comparison, drop a branch, shift a constant by one, return early. Diff each mutant against the original before running it: a mutation that did not apply is a false survivor. Run the tests after each and read every survivor: it is either a missing test or an edit no caller can observe. Report the killed and surviving counts, never a word like "strong".
 
 Good and bad examples in TypeScript and Python: [good and bad tests](references/tests.md).
 

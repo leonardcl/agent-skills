@@ -1,6 +1,6 @@
 # Cross-platform vocabulary
 
-Read when the app is not built with SwiftUI, UIKit or AppKit, or when one codebase ships to more than one platform. Speak the user's framework: `BottomNavigationBar` when they write Flutter, not `UITabBarController`. Adapted and extended from `references/cross-platform.md` in Peilin Wu's apple-design-skill (dickwu/apple-design-skill, `f3379ac`, MIT).
+Read when the app is not built with SwiftUI, UIKit or AppKit, or when one codebase ships to more than one platform. Speak the user's framework: `BottomNavigationBar` when they write Flutter, not `UITabBarController`. Adapted and extended from `references/cross-platform.md` in Peilin Wu's apple-design-skill (dickwu/apple-design-skill, `f3379ac`, MIT); the Cupertino and React Native colour names from its "Tokens per framework" section at `244c446`, rewritten.
 
 ## Vocabulary
 
@@ -8,7 +8,7 @@ Read when the app is not built with SwiftUI, UIKit or AppKit, or when one codeba
 | --- | --- | --- | --- | --- | --- |
 | iOS, iPadOS | Phone, tablet | Mobile web | Mobile, tablet | | Touch first, compact width, one-handed reach |
 | macOS | ChromeOS, desktop mode | Desktop web | | Desktop | Pointer and keyboard, many windows, menus |
-| System and semantic colours | Colour roles (`MaterialTheme.colorScheme`) | CSS custom properties, `light-dark()` | `ThemeData`, design tokens | Theme resources, CSS variables | Colours named by role that adapt to light, dark and contrast |
+| System and semantic colours | Colour roles (`MaterialTheme.colorScheme`) | CSS custom properties, `light-dark()` | `ThemeData`, design tokens; Cupertino has the iOS roles (`CupertinoColors.label`, `CupertinoColors.systemGroupedBackground`); React Native's `PlatformColor('label')` resolves on iOS only, so Android gets its own palette. Check each name against the framework version in use | Theme resources, CSS variables | Colours named by role that adapt to light, dark and contrast |
 | SF Pro, New York | Roboto or the device font | `system-ui` stack | Platform font or a custom face | Segoe UI Variable on Windows | A legible system face with optical sizes |
 | Dynamic Type | Font scale, sizes in sp | Browser text size and zoom, sizes in rem | `textScaler`, `allowFontScaling` | OS text size, zoom | Text follows the person's setting |
 | SF Symbols | Material Symbols | Inline SVG icon set | Material Icons, Lucide, a custom set | Fluent System Icons | One weight-matched icon system |

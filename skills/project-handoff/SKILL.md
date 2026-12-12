@@ -43,7 +43,7 @@ Triggers: handoff, pause, switching tools, context nearly full. Also when the us
 
    For the verified state, give the last observed command, its working directory, its prerequisites and its result. For the first next step, name the one unresolved question, the command or input that tells its outcomes apart, and what each outcome means. A command you propose but did not run is marked unrun. Reference specs, tickets, plans and commits by path or URL; never paste their content. Redact API keys, passwords, host credentials and personal data. Artifacts the user asked to keep for after the resume (a question list, an acceptance checklist, a procedure) live beside the note and are linked from it, wording and order intact. Done when every section is filled or explicitly empty.
 6. Copy the note to `latest.md`, then read `latest.md` back as a reader with no chat history. Done when the next steps and every linked artifact are reachable from that file alone.
-7. If the user wants the work continued now, offer to start a new session seeded with the note. A new session is billed; start it only on a yes. Otherwise report the path; the next session reads the file or uses this skill in resume mode.
+7. If the user wants the work continued now, offer to start a new session seeded with the note. A new session is billed; start it only on a yes. Pass the note to the new session as a file (for example the shell substitution `"$(cat .handoffs/latest.md)"` after a `--`), never pasted into the command line: the note holds backticks and `$`, which the shell would run or expand. Otherwise report the path; the next session reads the file or uses this skill in resume mode.
 
 Reply: where you stopped, what is on disk versus still only in your head (paths, no diffs), the commit you made and whether the tree is clean, and the first action on resume. This is a pause, not a final report.
 
@@ -64,7 +64,7 @@ Reply: where the prior session stopped, what you inherited versus redid (ideally
 
 Triggers: catch me up on X, where did I leave Y, what have I been working on, what did I get done this week.
 
-Lock the scope first and state it back: the window ("recent" means the last 7 days unless the user says otherwise; never quietly turn "all" into "recent"), the topic if one is named, and this workspace only. If the user already gave a full state capsule (paths, branch, the change), use it and skip the sweep.
+Lock the scope first and state it back: the window ("recent" means the last 7 days unless the user says otherwise; never quietly turn "all" into "recent"), the topic if one is named, and this workspace only. If the user already gave a full state capsule (paths, branch, the change), use it and skip the sweep. A request about the current chat also skips the seven-day sweep: report from this session's messages and results, and list each decision still waiting on the user, even one raised before their last message, once with its recommendation instead of asking it again.
 
 Sweep before you conclude. In order: `.handoffs/`, the agent's memory files when the host exposes them, the project's status, continue-here and handoff files and its docs, the planning tool's folder if present, the user's notes or notebook if they keep one, then `git log --since=<window> --author=<git user email>`. A search that skipped one of these is not exhausted, so do not say "never recorded" until it is. Verify every branch, pull request and commit the sweep surfaces with `git` (and the forge's CLI when a remote exists) before you cite it.
 

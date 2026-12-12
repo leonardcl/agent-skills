@@ -36,10 +36,10 @@ Each round the user answers reshapes the tree: settled decisions push the fronti
 
 ## Bounds
 
-- Default two rounds. Run a third only if the frontier is still non-empty after the second, and say so.
+- The default is two rounds. Run a third only if the frontier is still non-empty after the second, and say so.
 - Ask the whole frontier per round, never one question at a time.
 - Every question carries a recommended answer. "Go with your defaults" or "just do it" settles the whole round with the recommendations.
-- Finding facts is your job, never the user's. When a frontier question needs a fact from the environment (the filesystem, a tool, a datasheet, a config), look it up yourself; dispatch a worker only if the lookup is long and workers exist. Finish the lookups a round depends on before you send it: a round sent while a lookup runs can change under the user or arrive as an extra batch, and the bound is two rounds.
+- Finding facts is your job, never the user's. When a frontier question needs a fact from the environment (the filesystem, a tool, a datasheet, a config), look it up yourself; dispatch a worker only if the lookup is long and workers exist. Finish the lookups a round depends on before you send it: a round sent while a lookup runs can change under the user or arrive as an extra batch, and the default is two rounds.
 - Never ask a fact. Before asking, classify each question. If the answer is something you can observe by running something (behavior, timing, layout, output, whether a sensor reads at all), build the smallest check with [test-a-prototype](../test-a-prototype/SKILL.md) or a script and report the observation instead. Keep the question for a product or preference call no experiment can settle.
 - Cross-check claims against the code or the hardware when both exist: "The code cancels whole orders, but you just said partial cancellation is possible. Which is right?"
 - The decisions are the user's. Put each one to them and wait; an unanswered question stays open.

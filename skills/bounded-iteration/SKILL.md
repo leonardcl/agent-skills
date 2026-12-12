@@ -21,7 +21,7 @@ You own the exit condition: define done, then drive to it without stopping. Thre
 
 One TSV file, one row per decision or checkpoint, with the columns `ts`, `phase`, `decision`, `why`, `evidence` and `result`. Keep it in a gitignored scratch folder, for example `.scratch/decisions.tsv`, or `.scratch/<slug>.tsv` when several efforts run at once. Copy [the template](references/decision-log-template.tsv) for the header, or let the helper write it.
 
-Append rows with [log.sh](log.sh). It stamps `ts`, writes the header on first use, flattens stray tabs and newlines, prefixes a cell that starts with `=`, `+`, `-`, `@` or `"` with a quote so a spreadsheet never runs it as a formula, writes each row in one write so parallel writers do not interleave, and lists an untracked log in the repository's `.git/info/exclude` so it stays out of `git status`:
+Append rows with [log.sh](log.sh). It stamps `ts`, writes the header on first use, flattens stray tabs and newlines, prefixes a cell that starts with `=`, `+`, `-`, `@` or `"` with a quote so a spreadsheet never runs it as a formula, and lists an untracked log in the repository's `.git/info/exclude` so it stays out of `git status`, with glob characters in the path escaped (a local edit to the upstream helper). It writes each row in one write where it can, but that is no promise for parallel writers: the header check can race and the fallback can split a long row, so keep one writer per log:
 
 ```
 bash log.sh <logfile> <phase> <decision> <why> <evidence> <result>

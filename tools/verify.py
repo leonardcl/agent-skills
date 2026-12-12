@@ -13,6 +13,8 @@ from urllib.parse import unquote, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
+# Only these names are skipped; any other hidden file or folder is checked.
+SKIP = {".git", ".DS_Store", "__pycache__"}
 
 
 def require(condition, message):
@@ -26,23 +28,10 @@ def run(*args, expected=0, cwd=ROOT):
     return proc.stdout + proc.stderr
 
 
-def structure():
-    catalog = (ROOT / "CATALOG.md").read_text()
-    names = []
-    for skill in sorted(SKILLS.iterdir()):
-        if not skill.is_dir() or skill.name.startswith("."):
-            continue
-        name = skill.name
-        names.append(name)
-        body = (skill / "SKILL.md").read_text()
-        require(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name), f"Invalid name {name}")
-        require(body.startswith(f"---\nname: {name}\n") and "\ndescription: " in body.split("---", 2)[1], name)
-        require("**Limit.**" in body and "**Expected result.**" in body, f"Missing example criteria in {name}")
-        for filename in ("LICENSE", "ORIGIN.md"):
-            require((skill / filename).stat().st_size > 0, f"{name}/{filename}")
-        require(f"(skills/{name}/SKILL.md)" in catalog, f"Missing catalog entry for {name}")
-    for path in ROOT.rglob("*"):
-        if "__pycache__" in path.parts or any(part.startswith(".") for part in path.relative_to(ROOT).parts):
+def check_tree(root):
+    """No symlinks, UTF-8 text, Python that parses and local Markdown links that resolve."""
+    for path in root.rglob("*"):
+        if SKIP.intersection(path.relative_to(root).parts):
             continue
         require(not path.is_symlink(), f"Unexpected symlink {path}")
         if not path.is_file():
@@ -56,7 +45,25 @@ def structure():
                 if url.scheme or not url.path:
                     continue
                 target = (path.parent / unquote(url.path)).resolve()
-                require(target.is_relative_to(ROOT) and target.is_file(), f"Broken local link {path}: {dest}")
+                require(target.is_relative_to(root) and target.is_file(), f"Broken local link {path}: {dest}")
+
+
+def structure():
+    catalog = (ROOT / "CATALOG.md").read_text()
+    names = []
+    for skill in sorted(SKILLS.iterdir()):
+        if skill.name in SKIP:
+            continue
+        name = skill.name
+        names.append(name)
+        body = (skill / "SKILL.md").read_text()
+        require(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name), f"Invalid name {name}")
+        require(body.startswith(f"---\nname: {name}\n") and "\ndescription: " in body.split("---", 2)[1], name)
+        require("**Limit.**" in body and "**Expected result.**" in body, f"Missing example criteria in {name}")
+        for filename in ("LICENSE", "ORIGIN.md"):
+            require((skill / filename).stat().st_size > 0, f"{name}/{filename}")
+        require(f"(skills/{name}/SKILL.md)" in catalog, f"Missing catalog entry for {name}")
+    check_tree(ROOT)
     roles = json.loads((ROOT / "integrations" / "roles.json").read_text())
     guide = (ROOT / "ROLES.md").read_text()
     for role, entry in roles["roles"].items():
@@ -85,9 +92,21 @@ def examples(names):
         for action in ("install","uninstall"):
             run(python, ROOT / "tools/profile.py", action, "--profile", profile, names[0], expected=1)
         require((profile / names[0]).is_dir(), "Conflicting entry was lost")
+        hidden = scratch / "hidden-tree"
+        (hidden / ".github").mkdir(parents=True)
+        (hidden / ".github/notes.md").write_text("[gone](missing.md)\n")
+        for case in ("link", "symlink"):
+            if case == "symlink":
+                (hidden / ".github/notes.md").write_text("ok\n")
+                (hidden / ".dangling").symlink_to(hidden / "nowhere")
+            try:
+                check_tree(hidden)
+            except ValueError:
+                continue
+            raise ValueError(f"A hidden {case} problem passed the tree check")
         run(python, SKILLS / "notebook-links/test_vault_graph.py")
         slides = run(python, SKILLS / "slide-file-review/check_deck.py", "--self-test")
-        require("6 findings" in slides, slides)
+        require("7 findings" in slides, slides)
         ratio = run(python, SKILLS / "interface-accessibility/contrast-check.py", "--selftest")
         require("9 reference pairs" in ratio, ratio)
         room = SKILLS / "room-layout"

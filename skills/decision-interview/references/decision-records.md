@@ -14,7 +14,7 @@ Write `<project>/docs/adr/<YYYY-MM-DD>-<slug>.md`, creating the directory if nee
 
 Add Considered options or Consequences only when they carry something the paragraph cannot.
 
-When the code moves on from a decision record, write a new record for the new decision, name the old approach under Considered options with the reason it was dropped, and delete the old file; version control keeps it.
+When the code moves on from a decision record, write a new record for the new decision and name the old approach under Considered options with the reason it was dropped. Never delete the old record: an untracked record or its latest edits may exist only on disk, and other files link to it. Add "Superseded by <new record>" to the old one and "Replaces <old record>" to the new one.
 
 Write a record only when all three tests hold:
 

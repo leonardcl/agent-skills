@@ -434,6 +434,10 @@ def pages(nums):
     return ", ".join(str(n) for n in nums[:12]) + (" ..." if len(nums) > 12 else "")
 
 
+class FooterError(ValueError):
+    """--footer-top-px is not a finite line inside the slide."""
+
+
 def check(path, margin_px=None, footer_px=None, no_footer=()):
     """Return (findings, info, meta). A finding is (slide number or 0 for the deck, severity, shape name, code, message)."""
     pkg = Pkg(path)
@@ -443,6 +447,8 @@ def check(path, margin_px=None, footer_px=None, no_footer=()):
         raise ValueError("no presentation part in %s" % path)
     sz = pres.find("p:sldSz", NS)
     W, H = (int(sz.get("cx")), int(sz.get("cy"))) if sz is not None else (12192000, 6858000)
+    if footer_px is not None and not (math.isfinite(footer_px) and 0 < footer_px * EMU_PX < H):
+        raise FooterError("--footer-top-px %r is not a line inside the slide (0 to %g px)" % (footer_px, H / EMU_PX))
     pres_default = pres.find("p:defaultTextStyle", NS)
     prels = pkg.rels(pres_part)
     order = [prels[s.get("{%s}id" % R)][1] for s in pres.findall("p:sldIdLst/p:sldId", NS) if s.get("{%s}id" % R) in prels]
@@ -519,8 +525,9 @@ def check(path, margin_px=None, footer_px=None, no_footer=()):
                     F.append((sl.num, "WARN", s["name"], "off-margin", "text box crosses the %g px margin (%s)" % (
                         margin_px, ", ".join("%s by %d px" % (lbl, round(d / EMU_PX)) for lbl, d in inside))))
             # A body block starts above the reserved footer top; the footer's own boxes start inside the band.
+            # The comparison is exact (no tolerance): a box from 679 to 720 px crosses a 680 px top.
             if (foot and s["text"] and not s["hidden"] and sl.num not in no_footer and s["ph"] not in ("ftr", "sldNum", "dt")
-                    and b[1] < foot - TOL and b[3] > foot + TOL):
+                    and b[1] < foot and b[3] > foot):
                 F.append((sl.num, "ERROR", s["name"], "footer-overlap", "text box ends %d px below the reserved footer top "
                           "(%g px): %s" % (round((b[3] - foot) / EMU_PX), footer_px, snip(s["text"]))))
 
@@ -656,7 +663,8 @@ def self_test():
               + sp("Stale text", 914400, 4500000, 3000000, 600000, txt("Old caption"))
               + sp("Cover", 900000, 4400000, 3100000, 800000, "", '<a:solidFill><a:srgbClr val="FEFEFE"/></a:solidFill>')
               + sp("Body into footer", 6000000, 5800000, 4000000, 900000, txt("Long body text"))
-              + sp("Footer", 6000000, 6500000, 4000000, 300000, txt("Page 1")))
+              + sp("Footer", 6000000, 6500000, 4000000, 300000, txt("Page 1"))
+              + sp("Edge into footer", 900000, 679 * 9525, 3000000, 41 * 9525, txt("Last line")))
     parts = dict(SELF_TEST_PARTS)
     parts["ppt/slides/slide1.xml"] = '<p:sld xmlns:a="{a}" xmlns:p="{p}"><p:cSld><p:spTree>%s</p:spTree></p:cSld></p:sld>' % shapes
     with tempfile.TemporaryDirectory() as d:
@@ -666,6 +674,12 @@ def self_test():
                 z.writestr(name, xml.replace("{a}", A).replace("{p}", P).replace("{r}", R).replace("{pr}", NS["pr"]))
         F, info, meta = check(path, footer_px=680)
         skipped, _, _ = check(path, footer_px=680, no_footer={1})
+        for bad in (float("nan"), float("inf"), -1.0, 0.0, 720.0, 800.0):
+            try:
+                check(path, footer_px=bad)
+            except FooterError:
+                continue
+            raise AssertionError("footer top %r was accepted" % bad)
     got = {(f[3], f[2], f[1]) for f in F}
     assert ("ea-missing", "Hangul no ea", "ERROR") in got, F
     assert not any(f[3] == "ea-missing" and f[2] == "Hangul with ea" for f in F), F
@@ -673,7 +687,8 @@ def self_test():
     assert ("off-slide", "Off slide", "ERROR") in got, F
     assert ("near-white-cover", "Stale text", "WARN") in got, F
     assert any(f[3] == "ea-latin-face" and '"Hangul in Arial"' in f[4] for f in F), F
-    assert [f[2] for f in F if f[3] == "footer-overlap"] == ["Body into footer"], F
+    assert [f[2] for f in F if f[3] == "footer-overlap"] == ["Body into footer", "Edge into footer"], F
+
     assert not any(f[3] == "footer-overlap" for f in skipped), skipped
     assert meta["slides"] == 1 and any(f[1] == "ERROR" for f in F)
     print("self-test passed: ea-missing, latin-break, off-slide, near-white-cover, ea-latin-face and footer-overlap caught on a "
@@ -695,6 +710,8 @@ def main():
         ap.error("give a .pptx path or --self-test")
     try:
         F, info, meta = check(a.deck, a.margin_px, a.footer_top_px, {int(n) for n in a.no_footer.split(",") if n.strip()})
+    except FooterError as e:
+        ap.error(str(e))
     except (OSError, zipfile.BadZipFile, ET.ParseError, ValueError, KeyError) as e:
         sys.stderr.write("slide-file-review: cannot read %s: %s\n" % (a.deck, e))
         return 2

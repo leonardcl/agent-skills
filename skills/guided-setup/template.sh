@@ -146,11 +146,20 @@ ask_secret() {
   printf -v "$key" '%s' "$input"
 }
 
+# _env_cleanup removes a half-written staging file after an interrupt or failure.
+_ENV_TMP=""
+_env_cleanup() { [[ -n "$_ENV_TMP" ]] && rm -f "$_ENV_TMP"; _ENV_TMP=""; }
+
 # write_env KEY VALUE upserts KEY='VALUE' into ENV_FILE (replaces any existing
-# line) and sets $KEY. Idempotent. Creates ENV_FILE at mode 0600; writes through
-# a symlink and keeps an existing file's mode.
+# line) and sets $KEY. Idempotent. Atomic: the new file is staged at mode 0600 in
+# ENV_FILE's own directory and renamed over it, so an interrupted save leaves the
+# old file whole. Refuses a symlinked ENV_FILE instead of writing through it.
 write_env() {
-  local key="$1" value="$2" tmp sq="'\\''"
+  local key="$1" value="$2" dir rc=0 sq="'\\''"
+  if [[ -L "$ENV_FILE" ]]; then
+    warn "$ENV_FILE is a symlink, so nothing was written. Set ENV_FILE to the real file's path and re-run."
+    return 1
+  fi
   if [[ -z "${_ENV_WARNED:-}" ]]; then
     _ENV_WARNED=1
     # A secret in a file git does not ignore is one `git add` away from a commit.
@@ -159,12 +168,19 @@ write_env() {
       warn "$ENV_FILE is inside a git work tree and not ignored. Add it to .gitignore before you commit."
     fi
   fi
-  [[ -e "$ENV_FILE" ]] || (umask 077 && : > "$ENV_FILE")
-  tmp=$(mktemp)
-  grep -vE "^${key}=" "$ENV_FILE" > "$tmp" || true
-  printf "%s='%s'\n" "$key" "${value//\'/$sq}" >> "$tmp"
-  cat "$tmp" > "$ENV_FILE"
-  rm -f "$tmp"
+  dir=$(dirname "$ENV_FILE")
+  trap '_env_cleanup' EXIT
+  trap '_env_cleanup; exit 130' INT TERM HUP
+  _ENV_TMP=$(umask 077 && mktemp "$dir/.env-wizard.XXXXXX") || { warn "cannot stage a file in $dir"; return 1; }
+  if [[ -e "$ENV_FILE" ]]; then
+    grep -vE "^${key}=" "$ENV_FILE" > "$_ENV_TMP" || rc=$?
+    # grep exits 1 when no line is left to keep; anything above 1 is a read error.
+    if (( rc > 1 )); then warn "could not read $ENV_FILE, so it was left unchanged"; _env_cleanup; return 1; fi
+  fi
+  printf "%s='%s'\n" "$key" "${value//\'/$sq}" >> "$_ENV_TMP"
+  mv -f "$_ENV_TMP" "$ENV_FILE"
+  _ENV_TMP=""
+  trap - EXIT INT TERM HUP
   printf -v "$key" '%s' "$value"
   WRITTEN_ENV+=("$key")
   printf '  %s✓ wrote%s %s → %s\n' "$GREEN" "$RESET" "$key" "$ENV_FILE"

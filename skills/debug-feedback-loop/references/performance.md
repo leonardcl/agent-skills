@@ -23,13 +23,13 @@ Own the measurement. Never read source instead of measuring; never claim a ceili
 
 Run this before you report a performance number, compare options with one, or act on one. The number is vetted when you can name what limits it and have ruled out what else it could be measuring: errors, skipped or cached work, code that never ran, an untuned side, noise. Answer each question from a run, not from the code. A stricter protocol for the domain wins where one exists, such as a fixed count of timed runs on the target device for a model.
 
-Before running, write the claim you expect to ship ("p50 30 percent faster on the 60k-row set"). Read what the script times, counts and ignores. Check the machine's load (`uptime`) and core count; on a busy machine stop what you can and name in the report what still ran.
+Before running, write the claim you expect to ship ("p50 30 percent faster on the 60k-row set"). Read what the script times, counts and ignores. Check the machine's load (`uptime`) and core count; on a busy machine stop only expendable processes this task started; otherwise wait, alternate the sides, isolate the run, or report the competing load.
 
 1. Why not double: name the limiter from a profile taken in a run you do not report, and check that the load generator did not saturate first. A change that did not move the number has a limiter that explains why; find it before calling the change useless.
 2. Tuned: run every side as production runs it (release build, flags, pools, batching, warm or cold caches, the same data and versions). An untuned side means there is no winner.
-3. Limits: compare the result with disk and network bandwidth and the core count. Removing a piece that is 10 percent of the run saves at most about 11 percent. A result past a physical limit measured a cache, a no-op or a bug.
+3. Limits: compare the result with disk and network bandwidth and the core count. Name the metric: removing 10 ms from a 100 ms run saves 10 percent of the time and raises throughput by about 11 percent. A result past a physical limit measured a cache, a no-op or a bug.
 4. Errors: count failures, wrong outputs and dropped frames on both sides; rejections are fast.
-5. Reproduces: at least 5 runs per side, alternating A B A B, under the same conditions. Report the median and range; a gap inside the spread is no difference.
+5. Reproduces: at least 5 runs per side, alternating A B A B, under the same conditions. Report the median and range; when the ranges overlap, the result is "no clear win under this test", not "equal".
 6. Matters: measure the end-to-end path a user waits on next to any micro result, and give the micro result as its share of that path.
 7. Happened: both sides completed the same work inside the timed region (requests reached the server, rows were written, frames were processed, lazy results were consumed).
 

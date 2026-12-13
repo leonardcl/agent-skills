@@ -42,12 +42,20 @@ if [ "$exclude_ok" = 0 ]; then
 	printf 'log.sh: %s has a CR, LF or trailing space, so it is not added to info/exclude and git status may list it\n' "$logfile" >&2
 elif command -v git >/dev/null 2>&1 &&
 	[ "$(git -C "$logdir" rev-parse --is-inside-work-tree 2>/dev/null)" = true ]; then
-	if ! git -C "$logdir" ls-files --error-unmatch -- ":(literal)$logname" >/dev/null 2>&1 &&
+	# Local edit: git resolves a linked folder to its real name, which the raw
+	# checks above never saw. Read that prefix once; when the lookup fails or the
+	# name holds CR or LF (a nonempty prefix ends in /), append only the row.
+	prefix_ok=1
+	prefix="$(git -C "$logdir" rev-parse --show-prefix 2>/dev/null)" || prefix_ok=0
+	case "$prefix" in *$'\r'*|*$'\n'*) prefix_ok=0 ;; ''|*/) ;; *) prefix_ok=0 ;; esac
+	if [ "$prefix_ok" = 0 ]; then
+		printf 'log.sh: git resolves the folder of %s to a name with a CR or LF, or could not resolve it, so it is not added to info/exclude and git status may list it\n' "$logfile" >&2
+	elif ! git -C "$logdir" ls-files --error-unmatch -- ":(literal)$logname" >/dev/null 2>&1 &&
 		! git -C "$logdir" check-ignore -q -- "$logname"; then
 		{
 			exclude="$(git -C "$logdir" rev-parse --path-format=absolute --git-path info/exclude)" &&
 				mkdir -p "$(dirname "$exclude")" &&
-				entry="$(printf '/%s%s' "$(git -C "$logdir" rev-parse --show-prefix)" "$logname" | sed 's/[][\\*?]/\\&/g')" &&
+				entry="$(printf '/%s%s' "$prefix" "$logname" | sed 's/[][\\*?]/\\&/g')" &&
 				{ [ ! -s "$exclude" ] || [ -z "$(tail -c 1 "$exclude")" ] || printf '\n' >> "$exclude"; } &&
 				printf '%s\n' "$entry" >> "$exclude"
 		} 2>/dev/null ||

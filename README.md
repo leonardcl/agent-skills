@@ -87,7 +87,7 @@ Repeat uninstall for each profile you used, before moving or removing the checko
 
 ## Verify and maintain the collection
 
-Run `python3 tools/verify.py` to check names, catalog entries, notices, source syntax and local links. With Bash and PyYAML 6 available, run `python3 tools/verify.py --examples` to exercise clean profile installation, repeat installation, removal, collision handling and the bundled helpers for six skills. All mutable test inputs live in temporary directories.
+Run `python3 tools/verify.py` to check names, catalog entries, notices, source syntax and local links. With Bash and PyYAML 6 available, run `python3 tools/verify.py --examples` to exercise clean profile installation, repeat installation, removal, collision handling and the bundled helpers for seven skills (eight when ffmpeg is installed). All mutable test inputs live in temporary directories.
 
 To add or revise a skill, work in a clean clone of this public repository. Prepare the selected changes in that checkout, inspect every new file and reference, retain licenses, and replace examples with original fixtures. Exercise the old and new workflow on the same input. Distinguish a static review from results observed through an actual entry point. Review `git diff --cached`, including file modes and metadata, before a deliberate commit and push. The included tools read this collection and write to explicitly chosen local targets. Publishing is a separate Git operation.
 

@@ -2,6 +2,7 @@
 import argparse
 import ast
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -75,6 +76,49 @@ def structure():
     return names
 
 
+def guided_setup(scratch):
+    """The wizard refuses an unsafe ENV_FILE before its first prompt and leaves tracked bytes alone."""
+    template = (SKILLS / "guided-setup/template.sh").read_text()
+    lib = scratch / "wizard-lib.sh"
+    lib.write_text(template[:template.index("\n# STAGES:")] + "\n")
+    env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
+    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+
+    def git(repo, *args):
+        subprocess.run(["git", *args], cwd=repo, env=env, check=True, capture_output=True)
+
+    def wizard(cwd, name, expected):
+        proc = subprocess.run(["bash", "-c", 'source "$1"; ask_secret K Paste; write_env K "$K"', "sh", lib],
+                              cwd=cwd, env={**env, "ENV_FILE": name}, input="synthetic\n", capture_output=True, text=True)
+        out = proc.stdout + proc.stderr
+        require(proc.returncode == expected, f"guided-setup ENV_FILE={name!r}: exit {proc.returncode}\n{out}")
+        require(expected == 0 or "Paste" not in out, f"guided-setup ENV_FILE={name!r} prompted before refusing\n{out}")
+
+    repo = scratch / "wizard-repo"
+    repo.mkdir()
+    git(repo, "init", "-q")
+    (repo / "SECRET.env").write_text("OLD=one\n")
+    git(repo, "add", "SECRET.env")
+    (repo / ".gitignore").write_text("secret.env\n.env2\n.env3\n.env\n")
+    # A case variant of a tracked file, a name ending in a line feed and a leading colon are refused.
+    for name in ("secret.env", ".env2\n", ":.env3"):
+        wizard(repo, name, 1)
+    require((repo / "SECRET.env").read_text() == "OLD=one\n", "guided-setup changed a tracked file")
+    require(sorted(p.name for p in repo.iterdir()) == [".git", ".gitignore", "SECRET.env"], "guided-setup left a file")
+    wizard(repo, ".env", 0)
+    require((repo / ".env").read_text() == "K='synthetic'\n", "guided-setup did not write the ignored .env")
+    # A git error (here a malformed config) is a refusal, never permission to write.
+    (repo / "tracked.env").write_text("OLD=1\n")
+    git(repo, "add", "tracked.env")
+    with open(repo / ".git/config", "a") as config:
+        config.write("[unclosed\n")
+    wizard(repo, "tracked.env", 1)
+    require((repo / "tracked.env").read_text() == "OLD=1\n", "guided-setup wrote a tracked file after a git error")
+    plain = scratch / "wizard-plain"
+    plain.mkdir()
+    wizard(plain, ".env", 0)
+
+
 def examples(names):
     python = sys.executable
     with TemporaryDirectory() as temp:
@@ -125,11 +169,12 @@ def examples(names):
         for phase in ("first", "repeat"):
             run("bash", SKILLS / "bounded-iteration/log.sh", log, phase, "keep order", "same input", "diff", "empty")
         require(len(log.read_text().splitlines()) == 3, "Expected header and two decisions")
-        count = "six"
+        guided_setup(scratch)
+        count = "seven"
         if shutil.which("ffmpeg") and shutil.which("ffprobe"):
             film = run(python, SKILLS / "motion-edit-review/film_check.py", "--self-test")
             require("frame 60 of 123" in film, film)
-            count = "seven"
+            count = "eight"
         else:
             print("film_check self-test skipped: ffmpeg or ffprobe not found")
     print(f"Both scratch profiles, collision preservation and {count} executable skill examples passed")

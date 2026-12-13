@@ -51,7 +51,7 @@ elif command -v git >/dev/null 2>&1 &&
 	if [ "$prefix_ok" = 0 ]; then
 		printf 'log.sh: git resolves the folder of %s to a name with a CR or LF, or could not resolve it, so it is not added to info/exclude and git status may list it\n' "$logfile" >&2
 	elif ! git -C "$logdir" ls-files --error-unmatch -- ":(literal)$logname" >/dev/null 2>&1 &&
-		! git -C "$logdir" check-ignore -q -- "$logname"; then
+		! git -C "$logdir" check-ignore -q -- "./$logname"; then
 		{
 			exclude="$(git -C "$logdir" rev-parse --path-format=absolute --git-path info/exclude)" &&
 				mkdir -p "$(dirname "$exclude")" &&

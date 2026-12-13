@@ -528,8 +528,9 @@ def check(path, margin_px=None, footer_px=None, no_footer=()):
             # The comparison is exact (no tolerance): a box from 679 to 720 px crosses a 680 px top.
             if (foot and s["text"] and not s["hidden"] and sl.num not in no_footer and s["ph"] not in ("ftr", "sldNum", "dt")
                     and b[1] < foot and b[3] > foot):
-                F.append((sl.num, "ERROR", s["name"], "footer-overlap", "text box ends %.1f px below the reserved footer top "
-                          "(%g px): %s" % ((b[3] - foot) / EMU_PX, footer_px, snip(s["text"]))))
+                d = (b[3] - foot) / EMU_PX  # whole EMUs: a real crossing can be under 0.05 px, which %.1f shows as 0.0
+                F.append((sl.num, "ERROR", s["name"], "footer-overlap", "text box ends %s px below the reserved footer top "
+                          "(%g px): %s" % ("%.1f" % d if d >= 0.05 else "<0.1", footer_px, snip(s["text"]))))
 
     # 5. Text left under cover-ups, raster under near-white patches, hidden shapes holding text.
     for sl in slides:
@@ -664,7 +665,8 @@ def self_test():
               + sp("Cover", 900000, 4400000, 3100000, 800000, "", '<a:solidFill><a:srgbClr val="FEFEFE"/></a:solidFill>')
               + sp("Body into footer", 6000000, 5800000, 4000000, 900000, txt("Long body text"))
               + sp("Footer", 6000000, 6500000, 4000000, 300000, txt("Page 1"))
-              + sp("Edge into footer", 900000, 679 * 9525, 3000000, 41 * 9525, txt("Last line")))
+              + sp("Edge into footer", 900000, 679 * 9525, 3000000, 41 * 9525, txt("Last line"))
+              + sp("Hairline into footer", 10100000, 6000000, 1500000, 680 * 9525 + 1 - 6000000, txt("Hairline")))
     parts = dict(SELF_TEST_PARTS)
     parts["ppt/slides/slide1.xml"] = '<p:sld xmlns:a="{a}" xmlns:p="{p}"><p:cSld><p:spTree>%s</p:spTree></p:cSld></p:sld>' % shapes
     with tempfile.TemporaryDirectory() as d:
@@ -687,7 +689,8 @@ def self_test():
     assert ("off-slide", "Off slide", "ERROR") in got, F
     assert ("near-white-cover", "Stale text", "WARN") in got, F
     assert any(f[3] == "ea-latin-face" and '"Hangul in Arial"' in f[4] for f in F), F
-    assert [f[2] for f in F if f[3] == "footer-overlap"] == ["Body into footer", "Edge into footer"], F
+    assert [f[2] for f in F if f[3] == "footer-overlap"] == ["Body into footer", "Edge into footer", "Hairline into footer"], F
+    assert any(f[2] == "Hairline into footer" and "ends <0.1 px below" in f[4] for f in F), F
     assert any(f[2] == "Edge into footer" and "ends 40.0 px below" in f[4] for f in F), F
 
     assert not any(f[3] == "footer-overlap" for f in skipped), skipped

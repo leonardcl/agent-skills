@@ -106,7 +106,7 @@ def examples(names):
             raise ValueError(f"A hidden {case} problem passed the tree check")
         run(python, SKILLS / "notebook-links/test_vault_graph.py")
         slides = run(python, SKILLS / "slide-file-review/check_deck.py", "--self-test")
-        require("7 findings" in slides, slides)
+        require("8 findings" in slides, slides)
         ratio = run(python, SKILLS / "interface-accessibility/contrast-check.py", "--selftest")
         require("9 reference pairs" in ratio, ratio)
         room = SKILLS / "room-layout"

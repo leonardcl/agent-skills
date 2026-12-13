@@ -106,6 +106,7 @@ confirm() {
 _existing() {
   [[ -f "$ENV_FILE" && ! -L "$ENV_FILE" ]] || return 1
   local line value sq="'\\''" q="'"; line=$(grep -E -- "^${1}=" "$ENV_FILE" | tail -n1) || return 1
+  line=${line%$'\r'}   # a CRLF file (a Windows editor): drop the CR so the quotes still match
   value="${line#*=}"
   if [[ "$value" == \'*\' ]]; then value="${value:1:${#value}-2}"; value="${value//"$sq"/$q}"
   elif [[ "$value" == \"*\" ]]; then

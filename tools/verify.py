@@ -119,6 +119,12 @@ def guided_setup(scratch):
     plain = scratch / "wizard-plain"
     plain.mkdir()
     wizard(plain, ".env", 0)
+    # A CRLF line (a Windows editor) still decodes, so Enter keeps the saved value.
+    (plain / ".env").write_bytes(b"K='synthetic'\r\n")
+    proc = subprocess.run(["bash", "-c", 'source "$1"; ask_secret K Paste; write_env K "$K"', "sh", lib],
+                          cwd=plain, env={**env, "ENV_FILE": ".env"}, input="\n", capture_output=True, text=True)
+    require(proc.returncode == 0, f"guided-setup CRLF rerun: exit {proc.returncode}\n{proc.stdout}{proc.stderr}")
+    require((plain / ".env").read_text() == "K='synthetic'\n", "guided-setup lost a CRLF value on Enter: %r" % (plain / ".env").read_text())
 
     # A work tree whose git directory is a separate folder stages beside the file, so it refuses until git ignores
     # .env-wizard.*. Every other refusal is checked after that, so the staging rule cannot hide a missing guard.

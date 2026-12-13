@@ -178,29 +178,40 @@ _env_phys() {
 
 # _env_walk counts the .git entries (file, directory or link) in the physical
 # ancestors of ENV_FILE's folder, up to /, into _ENV_GITS, and sets _ENV_ROOT
-# to the nearest folder holding one. A linked work tree's .git file names
-# <main>/.git/worktrees/<name>; <main>'s own .git is the same repository and
-# is not counted again. Fails when a folder cannot be searched.
+# to the nearest folder holding one. Every entry counts: a linked work tree
+# inside its main work tree has its own index, and the main index can track the
+# same path. Fails when a folder cannot be searched.
 _ENV_GITS=0 _ENV_ROOT=""
 _env_walk() {
-  local p g main=""
+  local p
   _ENV_GITS=0 _ENV_ROOT=""
   _env_phys p "$_ENV_DIR" || return 1
   while :; do
     [[ -x "$p" ]] || return 1
-    if [[ -e "$p/.git" || -L "$p/.git" ]] && [[ "$p" != "$main" ]]; then
+    if [[ -e "$p/.git" || -L "$p/.git" ]]; then
       _ENV_GITS=$((_ENV_GITS + 1)); _ENV_ROOT=${_ENV_ROOT:-$p}
-      g=""; [[ -f "$p/.git" && ! -L "$p/.git" ]] && { IFS= read -r g < "$p/.git" || true; }
-      if [[ "$g" == "gitdir: "*/.git/worktrees/* ]]; then
-        g=${g#gitdir: }; [[ "$g" == /* ]] || g=$p/$g
-        _env_phys main "${g%/.git/worktrees/*}" || main=""
-      fi
     fi
     [[ "$p" == / ]] && return 0
     p=${p%/*}; p=${p:-/}
   done
 }
 
+# _env_tracked_here: 0 when no file git tracks in ENV_FILE's folder is the
+# same file as ENV_FILE or has a byte outside printable ASCII, 1 when one is
+# the same file, 3 when one has such a byte (the filesystem may fold it onto
+# an ASCII name, as U+017F folds onto s), 2 when git cannot list them. The
+# subshell keeps LC_ALL=C (bytes, not characters) local; the "/ok" entry,
+# which no tracked name can be, says the listing finished.
+_env_tracked_here() (
+  LC_ALL=C; e="" ok=0 rc=0
+  while IFS= read -r -d '' e; do
+    if [[ "$e" == /ok ]]; then ok=1; continue; fi
+    if [[ "$_ENV_DIR/$e" -ef "$ENV_FILE" ]]; then rc=1
+    elif (( rc == 0 )) && [[ "$e" == *[![:print:]]* ]]; then rc=3; fi
+  done < <(_env_git ls-files -z -- ':(glob)*' 2>/dev/null && printf '/ok\0')
+  (( ok )) || exit 2
+  exit "$rc"
+)
 # _env_where: 0 when ENV_FILE's folder is in exactly one git work tree, 1 when
 # it is confirmed outside any repository, 3 when more than one repository
 # holds it, 2 when that cannot be told.
@@ -222,7 +233,8 @@ _env_where() {
 # non-ASCII or control byte, a symlink or another non-regular file, a folder
 # it cannot write in, a GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE override, a
 # place inside more than one repository, a file git tracks (in any letter
-# case) or does not ignore, and any place where git fails or the repository
+# case, or under a name that resolves to the same file) or does not ignore, a
+# folder where git tracks a non-ASCII name, and any place where git fails or the repository
 # cannot be confirmed. On success it picks where to stage the next version:
 # inside a git work tree that is the work tree's own .git folder, or a linked
 # work tree's folder under .git/worktrees/, when it is on the same device (git
@@ -287,6 +299,19 @@ _env_guard() {
   fi
   if [[ -n "$out" ]]; then
     warn "git tracks $ENV_FILE (or a name that differs only in letter case), so a secret saved there would go into the next commit. Untrack it with git rm --cached and ignore it, or set ENV_FILE to an ignored path."
+    return 1
+  fi
+  rc=0; _env_tracked_here || rc=$?
+  if (( rc == 2 )); then
+    warn "git could not list the files it tracks in $_ENV_DIR, so it cannot tell whether one of them is $ENV_FILE. Run git status in that folder and fix what it reports."
+    return 1
+  fi
+  if (( rc == 1 )); then
+    warn "git tracks a file in $_ENV_DIR that is the same file as $ENV_FILE under another name, so a secret saved there would go into the next commit. Set ENV_FILE to an ignored path and re-run."
+    return 1
+  fi
+  if (( rc )); then
+    warn "git tracks a file with a non-ASCII name in $_ENV_DIR, and this filesystem may treat it as the same file as $ENV_FILE. Set ENV_FILE to a folder where git tracks only ASCII names, and re-run."
     return 1
   fi
   rc=0; _env_ignored "$_ENV_BASE" || rc=$?

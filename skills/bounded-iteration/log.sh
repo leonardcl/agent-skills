@@ -11,10 +11,20 @@ fi
 logfile="$1"
 shift
 
-logdir="$(dirname "$logfile")"
-if [ -n "$logdir" ] && [ "$logdir" != "." ] && [ ! -d "$logdir" ]; then
-	mkdir -p "$logdir"
-fi
+# Local edit: split the raw path with parameter expansion, never dirname or
+# basename, whose command substitution strips a trailing newline. A path with
+# CR or LF, or ending in a space, cannot be one exclude line: test the raw
+# argument and $PWD here, before any substitution, then append the row without
+# touching git.
+case "$logfile" in
+	*/*) logdir="${logfile%/*}" logname="${logfile##*/}"; [ -n "$logdir" ] || logdir=/ ;;
+	*) logdir=. logname="$logfile" ;;
+esac
+exclude_ok=1
+case "$logfile" in *$'\r'*|*$'\n'*|*' ') exclude_ok=0 ;; esac
+case "$PWD" in *$'\r'*|*$'\n'*) exclude_ok=0 ;; esac
+
+[ -d "$logdir" ] || mkdir -p -- "$logdir"
 
 # Use `>>` here, never `>`. A network mount can fail this test for a log
 # that exists. Then the cost is one stray header line, not the rows.
@@ -25,29 +35,21 @@ fi
 # Keep a log inside a git worktree out of `git status` without editing the
 # repository's .gitignore. A log that is already tracked or ignored is left alone.
 # A failure only warns: a read-only .git or an older git must not cost the row.
-# Local edit (this collection): the path is written with \ * ? [ ] escaped, so a
-# log in runs/[ab]/ cannot hide runs/a/, and a missing final newline is added first.
-logdir_abs="$(cd "$(dirname "$logfile")" && pwd)"
-# Local edit: a path with a line break or a trailing space cannot be written as
-# one exclude rule (command substitution would also strip trailing newlines), so
-# test the original argument, skip the exclude edit and keep logging.
-exclude_ok=1
-case "$logfile" in
-	*$'\n'* | *$'\r'* | *' ')
-		exclude_ok=0
-		printf 'log.sh: the log path holds a line break or ends in a space, so it is not added to info/exclude\n' >&2 ;;
-esac
-if [ "$exclude_ok" = 1 ] && command -v git >/dev/null 2>&1 &&
-	git -C "$logdir_abs" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-	logname="$(basename "$logfile")"
-	if ! git -C "$logdir_abs" ls-files --error-unmatch -- "$logname" >/dev/null 2>&1 &&
-		! git -C "$logdir_abs" check-ignore -q -- "$logname"; then
+# Local edit: the tracked test reads the name as a literal path (:(literal)), so
+# a log named *.md or a[b].tsv is not matched as a pattern; the exclude entry has
+# \ * ? [ ] escaped, and a missing final newline in the exclude file is added first.
+if [ "$exclude_ok" = 0 ]; then
+	printf 'log.sh: %s has a CR, LF or trailing space, so it is not added to info/exclude and git status may list it\n' "$logfile" >&2
+elif command -v git >/dev/null 2>&1 &&
+	[ "$(git -C "$logdir" rev-parse --is-inside-work-tree 2>/dev/null)" = true ]; then
+	if ! git -C "$logdir" ls-files --error-unmatch -- ":(literal)$logname" >/dev/null 2>&1 &&
+		! git -C "$logdir" check-ignore -q -- "$logname"; then
 		{
-			exclude="$(git -C "$logdir_abs" rev-parse --path-format=absolute --git-path info/exclude)" &&
+			exclude="$(git -C "$logdir" rev-parse --path-format=absolute --git-path info/exclude)" &&
 				mkdir -p "$(dirname "$exclude")" &&
-				pattern="$(printf '/%s%s' "$(git -C "$logdir_abs" rev-parse --show-prefix)" "$logname" | sed 's/[][\\*?]/\\&/g')" &&
+				entry="$(printf '/%s%s' "$(git -C "$logdir" rev-parse --show-prefix)" "$logname" | sed 's/[][\\*?]/\\&/g')" &&
 				{ [ ! -s "$exclude" ] || [ -z "$(tail -c 1 "$exclude")" ] || printf '\n' >> "$exclude"; } &&
-				printf '%s\n' "$pattern" >> "$exclude"
+				printf '%s\n' "$entry" >> "$exclude"
 		} 2>/dev/null ||
 			printf 'log.sh: could not add %s to info/exclude, so git status lists it\n' "$logfile" >&2
 	fi

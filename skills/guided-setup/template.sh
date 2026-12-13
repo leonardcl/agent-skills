@@ -102,9 +102,9 @@ confirm() {
 }
 
 # _existing KEY: current value of KEY in ENV_FILE, if any, with write_env's single
-# quotes or a plain dotenv double-quoted value undone.
+# quotes or a plain dotenv double-quoted value undone. Never reads through a symlink.
 _existing() {
-  [[ -f "$ENV_FILE" ]] || return 1
+  [[ -f "$ENV_FILE" && ! -L "$ENV_FILE" ]] || return 1
   local line value sq="'\\''" q="'"; line=$(grep -E "^${1}=" "$ENV_FILE" | tail -n1) || return 1
   value="${line#*=}"
   if [[ "$value" == \'*\' ]]; then value="${value:1:${#value}-2}"; value="${value//"$sq"/$q}"
@@ -130,9 +130,11 @@ ask() {
   printf -v "$key" '%s' "$input"
 }
 
-# ask_secret KEY "Prompt" is like ask, but input is hidden.
+# ask_secret KEY "Prompt" is like ask, but input is hidden. Refuses (see
+# _env_guard) before it asks when ENV_FILE is no place for a secret.
 ask_secret() {
   local key="$1" prompt="$2" current input rc=0
+  _env_guard || return 1
   current=$(_existing "$key" || true)
   if [[ -n "$current" ]]; then
     printf '  %s%s%s %s[Enter keeps current]%s ' "$BOLD" "$prompt" "$RESET" "$DIM" "$RESET"
@@ -148,48 +150,73 @@ ask_secret() {
 
 # _env_cleanup removes a half-written staging file after an interrupt or failure.
 _ENV_TMP=""
+_ENV_STAGE_PATTERN=".env-wizard.XXXXXX"   # mktemp pattern; the probe checks this same name
 _env_cleanup() { [[ -n "$_ENV_TMP" ]] && rm -f "$_ENV_TMP"; _ENV_TMP=""; }
 # _env_dev PATH prints the device number of PATH (GNU stat, then BSD stat).
 _env_dev() { stat -c %d "$1" 2>/dev/null || stat -f %d "$1"; }
+# _env_git ARGS runs git in ENV_FILE's directory.
+_env_git() { git -C "$(dirname "$ENV_FILE")" "$@"; }
+_env_in_worktree() {
+  command -v git >/dev/null 2>&1 && [[ "$(_env_git rev-parse --is-inside-work-tree 2>/dev/null)" == true ]]
+}
+# _env_ignored NAME: git's ignore rules match NAME in ENV_FILE's directory.
+_env_ignored() { _env_git check-ignore -q --no-index -- "$1" 2>/dev/null; }
 
-# _env_stage_dir DIR prints where to stage ENV_FILE's next version. Inside a git
+# _env_stage_dir prints where to stage ENV_FILE's next version. Inside a git
 # work tree that is the repository's git directory when it is on the same device
 # (git never lists or stages it, so a staging file a SIGKILL leaves behind holds
-# no committable secret); outside a repository, DIR itself. When the git
-# directory is on another device a rename would turn into a copy, so stage
-# beside the file, but only if git ignores that name.
+# no committable secret); outside a repository, ENV_FILE's own directory. When
+# the git directory is on another device a rename would turn into a copy, so
+# stage beside the file, but only if git ignores the staging name.
 _env_stage_dir() {
-  local dir="$1" gitdir
-  gitdir=$(git -C "$dir" rev-parse --absolute-git-dir 2>/dev/null) || { printf '%s' "$dir"; return 0; }
+  local dir gitdir
+  dir=$(dirname "$ENV_FILE")
+  _env_in_worktree && gitdir=$(_env_git rev-parse --absolute-git-dir 2>/dev/null) || { printf '%s' "$dir"; return 0; }
   if [[ "$(_env_dev "$gitdir")" == "$(_env_dev "$dir")" ]]; then printf '%s' "$gitdir"; return 0; fi
-  if git -C "$dir" check-ignore -q ".env-wizard.probe" 2>/dev/null; then printf '%s' "$dir"; return 0; fi
-  warn "Add .env-wizard.* to .gitignore: a staging file next to $ENV_FILE would not be ignored by git."
+  if _env_ignored "$_ENV_STAGE_PATTERN"; then printf '%s' "$dir"; return 0; fi
+  warn "Add .env-wizard.* to .gitignore: a staging file next to $ENV_FILE would not be ignored by git." >&2
   return 1
+}
+
+# _env_guard refuses an ENV_FILE that is a symlink, or that sits in a git work
+# tree where git tracks it or does not ignore it (or its staging file).
+# ask_secret and write_env call it before they read, ask or write.
+_env_guard() {
+  local base; base=$(basename "$ENV_FILE")
+  if [[ -L "$ENV_FILE" ]]; then
+    warn "$ENV_FILE is a symlink, so nothing is read or written through it. Set ENV_FILE to the real file's path and re-run."
+    return 1
+  fi
+  _env_in_worktree || return 0
+  if _env_git ls-files --error-unmatch -- ":(literal)$base" >/dev/null 2>&1; then
+    warn "git tracks $ENV_FILE, so a secret saved there would go into the next commit. Untrack it with git rm --cached and ignore it, or set ENV_FILE to an ignored path."
+    return 1
+  fi
+  if ! _env_ignored "$base"; then
+    warn "git does not ignore $ENV_FILE. Add it to .gitignore, or set ENV_FILE to an ignored path, and re-run."
+    return 1
+  fi
+  _env_stage_dir >/dev/null
 }
 
 # write_env KEY VALUE upserts KEY='VALUE' into ENV_FILE (replaces any existing
 # line) and sets $KEY. Idempotent. Atomic: the new file is staged at mode 0600 in
 # the git directory (or ENV_FILE's own directory outside a repository, see
-# _env_stage_dir) and renamed over it, so an interrupted save leaves the old file whole. Refuses a symlinked ENV_FILE instead of writing through it.
+# _env_stage_dir) and renamed over it, so an interrupted save leaves the old file
+# whole. Refuses what _env_guard refuses.
 write_env() {
-  local key="$1" value="$2" dir stage rc=0 sq="'\\''"
-  if [[ -L "$ENV_FILE" ]]; then
-    warn "$ENV_FILE is a symlink, so nothing was written. Set ENV_FILE to the real file's path and re-run."
-    return 1
-  fi
-  if [[ -z "${_ENV_WARNED:-}" ]]; then
-    _ENV_WARNED=1
-    # A secret in a file git does not ignore is one `git add` away from a commit.
-    if git -C "$(dirname "$ENV_FILE")" rev-parse --is-inside-work-tree >/dev/null 2>&1 &&
-       ! git -C "$(dirname "$ENV_FILE")" check-ignore -q "$(basename "$ENV_FILE")" 2>/dev/null; then
-      warn "$ENV_FILE is inside a git work tree and not ignored. Add it to .gitignore before you commit."
-    fi
-  fi
-  dir=$(dirname "$ENV_FILE")
-  stage=$(_env_stage_dir "$dir") || return 1
+  local key="$1" value="$2" stage rc=0 sq="'\\''"
+  _env_guard || return 1
+  stage=$(_env_stage_dir) || return 1
   trap '_env_cleanup' EXIT
   trap '_env_cleanup; exit 130' INT TERM HUP
-  _ENV_TMP=$(umask 077 && mktemp "$stage/.env-wizard.XXXXXX") || { warn "cannot stage a file in $stage"; return 1; }
+  _ENV_TMP=$(umask 077 && mktemp "$stage/$_ENV_STAGE_PATTERN") || { warn "cannot stage a file in $stage"; return 1; }
+  # Beside ENV_FILE in a work tree: the real staging name must be ignored too,
+  # checked while the file is still empty.
+  if [[ "$stage" == "$(dirname "$ENV_FILE")" ]] && _env_in_worktree && ! _env_ignored "$(basename "$_ENV_TMP")"; then
+    warn "git does not ignore $_ENV_TMP; add .env-wizard.* to .gitignore. Nothing was written."
+    _env_cleanup; return 1
+  fi
   if [[ -e "$ENV_FILE" ]]; then
     grep -vE "^${key}=" "$ENV_FILE" > "$_ENV_TMP" || rc=$?
     # grep exits 1 when no line is left to keep; anything above 1 is a read error.
@@ -231,7 +258,7 @@ banner "Local settings"
 
 # ── Example stage: replace with your real steps ───────────────────────────
 stage "Settings page: one value into .env"
-say "We'll copy one value from the service's settings page into $ENV_FILE. Nothing is sent anywhere; the file stays on this machine."
+say "We'll copy one value from the service's settings page into $ENV_FILE. The wizard sends it nowhere; keep that file out of git and out of synced folders."
 open_url "https://example.com/settings"
 step "On the settings page, find the value this project needs and copy it."
 ask_secret EXAMPLE_VALUE "Paste the value:"

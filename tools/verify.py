@@ -85,13 +85,15 @@ def guided_setup(scratch):
     env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
 
     def git(repo, *args):
-        subprocess.run(["git", *args], cwd=repo, env=env, check=True, capture_output=True)
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                              cwd=repo, env=env, check=True, capture_output=True, text=True).stdout
 
-    def wizard(cwd, name, expected):
-        proc = subprocess.run(["bash", "-c", 'source "$1"; ask_secret K Paste; write_env K "$K"', "sh", lib],
-                              cwd=cwd, env={**env, "ENV_FILE": name}, input="synthetic\n", capture_output=True, text=True)
+    def wizard(cwd, name, expected, extra=None, script='ask_secret K Paste; write_env K "$K"'):
+        proc = subprocess.run(["bash", "-c", 'source "$1"; ' + script, "sh", lib],
+                              cwd=cwd, env={**env, **(extra or {}), "ENV_FILE": str(name)}, input="synthetic\n",
+                              capture_output=True, text=True)
         out = proc.stdout + proc.stderr
-        require(proc.returncode == expected, f"guided-setup ENV_FILE={name!r}: exit {proc.returncode}\n{out}")
+        require(proc.returncode == expected, f"guided-setup ENV_FILE={name!r} {extra or script}: exit {proc.returncode}\n{out}")
         require(expected == 0 or "Paste" not in out, f"guided-setup ENV_FILE={name!r} prompted before refusing\n{out}")
 
     repo = scratch / "wizard-repo"
@@ -117,6 +119,89 @@ def guided_setup(scratch):
     plain = scratch / "wizard-plain"
     plain.mkdir()
     wizard(plain, ".env", 0)
+
+    # A work tree whose git directory is a separate folder: stage beside the file, and only once git ignores
+    # .env-wizard.*. Overrides, a git directory git cannot name, a read-only folder and case aliases are refused.
+    tree, gitdir = scratch / "wizard work tree", scratch / "wizard separate git dir"
+    tree.mkdir()
+    git(tree, "init", "-q", "--separate-git-dir", gitdir)
+    git(tree, "config", "core.ignorecase", "true")  # as on macOS and Windows, wherever this runs
+    (tree / "tracked.env").write_text("OLD=one\n")
+    git(tree, "add", "tracked.env")
+    (tree / ".gitignore").write_text("*.env\n.env\n")
+    for name in ("tracked.env", "other", tree / ".env", "a.ENV"):
+        wizard(tree, name, 1)
+    for extra in ({"GIT_DIR": str(gitdir)}, {"GIT_DIR": ""}, {"GIT_WORK_TREE": str(tree)},
+                  {"GIT_INDEX_FILE": str(gitdir / "index")}):
+        wizard(tree, "x.env", 1, extra)
+    for answer in ("return 128", "echo /path-does-not-exist", "return 0"):
+        stub = 'git() { if [[ "$4" = --absolute-git-dir ]]; then %s; else command git "$@"; fi; }; ' % answer
+        wizard(tree, "x.env", 1, script=stub + 'ask_secret K Paste; write_env K "$K"')
+    git(tree, "config", "core.ignorecase", "false")
+    wizard(tree, "b.ENV", 1)
+    git(tree, "config", "core.ignorecase", "true")
+    if os.geteuid() != 0:  # root writes through 0555
+        readonly = tree / "readonly"
+        readonly.mkdir()
+        (readonly / ".env").write_text("OLD=yes\n")
+        readonly.chmod(0o555)
+        try:
+            for name in ("readonly/.env", "readonly/custom.env"):
+                wizard(tree, name, 1)
+        finally:
+            readonly.chmod(0o755)
+        require((readonly / ".env").read_text() == "OLD=yes\n", "guided-setup replaced a file in a read-only folder")
+    # Git folds letter case for ASCII only: a non-ASCII name is refused, and an ASCII case variant still is.
+    for tracked in ("ÉCOLE.env", "TEST.env"):
+        (tree / tracked).write_text("OLD=one\n")
+        git(tree, "add", "-f", "--", tracked)
+        wizard(tree, tracked.lower(), 1)
+        git(tree, "add", "-u", "--", tracked)
+        require(git(tree, "show", ":" + tracked) == "OLD=one\n", f"guided-setup let git stage a new {tracked}")
+    wizard(tree, "école.env", 1)
+    require(not list(gitdir.glob(".env-wizard.*")), "guided-setup left a staging file in the git directory")
+    with open(tree / ".gitignore", "a") as ignore:
+        ignore.write(".env-wizard.*\n")
+    for name in (tree / ".env", "a.ENV"):
+        wizard(tree, name, 0)
+    require((tree / ".env").read_text() == "K='synthetic'\n", "guided-setup did not write beside a separate git dir")
+
+    # An outer repository can track a file the inner one ignores: more than one repository is refused.
+    outer = scratch / "wizard-outer"
+    (outer / "app").mkdir(parents=True)
+    git(outer, "init", "-q")
+    (outer / "app/.env").write_text("OLD=one\n")
+    git(outer, "add", "app/.env")
+    git(outer / "app", "init", "-q")
+    (outer / "app/.gitignore").write_text(".env\n")
+    wizard(outer, "app/.env", 1)
+    git(outer, "add", "-u", "--", "app/.env")
+    require(git(outer, "show", ":app/.env") == "OLD=one\n", "guided-setup let an outer repository stage app/.env")
+
+    # A separate git directory inside another work tree: an interrupted save leaves nothing that repository lists.
+    storage, project = scratch / "wizard-storage", scratch / "wizard-project"
+    storage.mkdir()
+    project.mkdir()
+    git(storage, "init", "-q")
+    git(project, "init", "-q", "--separate-git-dir", storage / "metadata")
+    (project / ".gitignore").write_text(".env\n")
+    (project / ".env").write_text("OLD=yes\n")
+    wizard(project, ".env", 1, script='mv() { kill -KILL $$; }; write_env K synthetic')
+    require((project / ".env").read_text() == "OLD=yes\n", "guided-setup changed .env before refusing")
+    require("env-wizard" not in git(storage, "status", "--short", "-uall"), "guided-setup staged inside another work tree")
+
+    # Linked work trees, beside and inside the main one, stage in .git/worktrees/ and still write.
+    main = scratch / "wizard-main"
+    main.mkdir()
+    git(main, "init", "-q")
+    (main / ".gitignore").write_text(".env\n.worktrees/\n")
+    git(main, "add", ".gitignore")
+    git(main, "commit", "-qm", "init")
+    for linked in (scratch / "wizard-linked", main / ".worktrees/inside"):
+        git(main, "worktree", "add", "-q", linked)
+        wizard(linked, ".env", 0)
+        require((linked / ".env").read_text() == "K='synthetic'\n", f"guided-setup did not write in {linked.name}")
+    require(git(main, "status", "--short", "-uall") == "", "guided-setup left a file the main work tree lists")
 
 
 def examples(names):

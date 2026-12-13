@@ -169,38 +169,69 @@ _env_ignored() {
   return "$rc"
 }
 
-# _env_where: 0 when ENV_FILE's folder is in a git work tree, 1 when it is
-# confirmed outside any repository, 2 when that cannot be told.
+# _env_phys VAR DIR sets VAR to DIR's physical path; the "x" keeps a trailing
+# newline that command substitution would drop.
+_env_phys() {
+  local _wp; _wp=$(unset CDPATH; cd -P -- "$2" 2>/dev/null && pwd && echo x) || return 1
+  printf -v "$1" '%s' "${_wp%$'\nx'}"
+}
+
+# _env_walk counts the .git entries (file, directory or link) in the physical
+# ancestors of ENV_FILE's folder, up to /, into _ENV_GITS, and sets _ENV_ROOT
+# to the nearest folder holding one. A linked work tree's .git file names
+# <main>/.git/worktrees/<name>; <main>'s own .git is the same repository and
+# is not counted again. Fails when a folder cannot be searched.
+_ENV_GITS=0 _ENV_ROOT=""
+_env_walk() {
+  local p g main=""
+  _ENV_GITS=0 _ENV_ROOT=""
+  _env_phys p "$_ENV_DIR" || return 1
+  while :; do
+    [[ -x "$p" ]] || return 1
+    if [[ -e "$p/.git" || -L "$p/.git" ]] && [[ "$p" != "$main" ]]; then
+      _ENV_GITS=$((_ENV_GITS + 1)); _ENV_ROOT=${_ENV_ROOT:-$p}
+      g=""; [[ -f "$p/.git" && ! -L "$p/.git" ]] && { IFS= read -r g < "$p/.git" || true; }
+      if [[ "$g" == "gitdir: "*/.git/worktrees/* ]]; then
+        g=${g#gitdir: }; [[ "$g" == /* ]] || g=$p/$g
+        _env_phys main "${g%/.git/worktrees/*}" || main=""
+      fi
+    fi
+    [[ "$p" == / ]] && return 0
+    p=${p%/*}; p=${p:-/}
+  done
+}
+
+# _env_where: 0 when ENV_FILE's folder is in exactly one git work tree, 1 when
+# it is confirmed outside any repository, 3 when more than one repository
+# holds it, 2 when that cannot be told.
 _env_where() {
   local out="" rc=0
+  _env_walk || return 2
+  (( _ENV_GITS > 1 )) && return 3
   if command -v git >/dev/null 2>&1; then
     out=$(_env_git rev-parse --is-inside-work-tree 2>/dev/null) || rc=$?
-    if (( rc == 0 )); then [[ "$out" == true ]] && return 0; return 2; fi
+    if (( rc == 0 )); then [[ "$out" == true ]] && (( _ENV_GITS == 1 )) && return 0; return 2; fi
   fi
-  # No work tree found, or no git: outside only when every physical ancestor
-  # can be searched and none holds a .git directory or file.
-  ( unset CDPATH; cd -P -- "$_ENV_DIR" 2>/dev/null || exit 2
-    p=$PWD
-    while :; do
-      [[ -x "$p" ]] || exit 2
-      [[ -e "$p/.git" || -L "$p/.git" ]] && exit 2
-      [[ "$p" == / ]] && exit 1
-      p=${p%/*}; p=${p:-/}
-    done )
+  # No work tree found, or no git: outside only when no ancestor holds a .git.
+  (( _ENV_GITS == 0 )) && return 1
+  return 2
 }
 
 # _env_guard runs before ask_secret and write_env read, ask or write. It
-# refuses an ENV_FILE with a line break or no file name, a symlink or another
-# non-regular file, a GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE override, a file
-# git tracks (in any letter case) or does not ignore, and any place where git
-# fails or the repository cannot be confirmed. On success it picks where to
-# stage the next version: inside a git work tree that is the repository's git
-# directory when it is on the same device (git never lists or stages it, so a
-# staging file a SIGKILL leaves behind holds no committable secret); outside a
-# repository, ENV_FILE's own folder. When the git directory is on another
-# device a rename would turn into a copy, so stage beside the file, but only if
-# git ignores the staging name. It never falls back to staging beside the file
-# after an error.
+# refuses an ENV_FILE with a line break or no file name, a file name with a
+# non-ASCII or control byte, a symlink or another non-regular file, a folder
+# it cannot write in, a GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE override, a
+# place inside more than one repository, a file git tracks (in any letter
+# case) or does not ignore, and any place where git fails or the repository
+# cannot be confirmed. On success it picks where to stage the next version:
+# inside a git work tree that is the work tree's own .git folder, or a linked
+# work tree's folder under .git/worktrees/, when it is on the same device (git
+# never stages a path through a .git folder, so a staging file a SIGKILL
+# leaves behind holds no committable secret); outside a repository, ENV_FILE's
+# own folder. Any other git directory (a separate one can sit inside another
+# work tree) or another device (a rename would turn into a copy): stage beside
+# the file, but only if git ignores the staging name. It never falls back to
+# staging beside the file after an error.
 _env_guard() {
   local rc=0 out gitdir
   _ENV_STAGE="" _ENV_BESIDE=0
@@ -217,6 +248,12 @@ _env_guard() {
     warn "ENV_FILE ($ENV_FILE) names no file. Set ENV_FILE to a file path and re-run."
     return 1 ;;
   esac
+  # Git folds letter case for ASCII only, so a non-ASCII name could be a
+  # tracked file under another case. Bytes, not characters: LC_ALL=C.
+  if ( LC_ALL=C; [[ "$_ENV_BASE" == *[![:print:]]* ]] ); then
+    warn "The file name of $ENV_FILE has a non-ASCII or control character, so git cannot say whether it tracks the same file under another letter case. Set ENV_FILE to a plain ASCII file name and re-run."
+    return 1
+  fi
   if [[ -L "$ENV_FILE" ]]; then
     warn "$ENV_FILE is a symlink, so nothing is read or written through it. Set ENV_FILE to the real file's path and re-run."
     return 1
@@ -225,12 +262,20 @@ _env_guard() {
     warn "$ENV_FILE exists and is not a regular file, so nothing is read or replaced. Set ENV_FILE to a file path and re-run."
     return 1
   fi
+  if [[ ! -d "$_ENV_DIR" || ! -w "$_ENV_DIR" || ! -x "$_ENV_DIR" ]]; then
+    warn "Cannot write in $_ENV_DIR, the folder of $ENV_FILE, so the new value could not be saved there. Fix its permissions or set ENV_FILE elsewhere, and re-run."
+    return 1
+  fi
   if [[ -n "${GIT_DIR+x}${GIT_WORK_TREE+x}${GIT_INDEX_FILE+x}" ]]; then
     warn "GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE is set, so git could answer for another repository than $ENV_FILE's. Unset it and re-run."
     return 1
   fi
   _env_where || rc=$?
   if (( rc == 1 )); then _ENV_STAGE=$_ENV_DIR; return 0; fi
+  if (( rc == 3 )); then
+    warn "The destination ($ENV_FILE) sits inside more than one git repository; write it outside or set ENV_FILE elsewhere."
+    return 1
+  fi
   if (( rc )); then
     warn "Cannot confirm that git would leave $ENV_FILE alone: git failed there, a parent folder holds a .git, or a parent folder cannot be read. Run git status in that folder and fix what it reports, or set ENV_FILE outside the repository."
     return 1
@@ -258,7 +303,12 @@ _env_guard() {
     warn "git could not name the git directory for $ENV_FILE, so there is no safe place to stage it. Run git status in that folder and fix what it reports."
     return 1
   fi
-  if [[ "$(_env_dev "$gitdir")" == "$(_env_dev "$_ENV_DIR")" ]]; then _ENV_STAGE=$gitdir; return 0; fi
+  # Physically this work tree's own .git, or under .git/worktrees/: see above.
+  _env_phys gitdir "$gitdir" || gitdir=""
+  if [[ "$gitdir" == "$_ENV_ROOT/.git" || "$gitdir" == */.git/worktrees/* ]] &&
+     [[ "$(_env_dev "$gitdir")" == "$(_env_dev "$_ENV_DIR")" ]]; then
+    _ENV_STAGE=$gitdir; return 0
+  fi
   rc=0; _env_ignored "$_ENV_STAGE_PATTERN" || rc=$?
   if (( rc )); then
     warn "Add .env-wizard.* to .gitignore: a staging file next to $ENV_FILE would not be ignored by git."
